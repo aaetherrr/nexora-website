@@ -2181,6 +2181,11 @@
       tagihan: function () { $("#p-tagihan").innerHTML = adm ? (bnew ? bForm() : bList()) : cBills(); if (adm && bnew) updSum(); },
       buka: function () {
         bsv = ""; bcat = "semua"; bpg = 0; bq = ""; binfo = {}; btp = ""; bst = {}; bqt = {};
+        /* Order Setup belum ada (belum ada jasa/paket setup): jangan tampilkan Hosting atau produk lain */
+        if (!JK().some(function (k) { return JR(k).length; })) {
+          $("#p-buka").innerHTML = '<div class="dcard empty"><i class="bi bi-shop-window"></i><b>Belum ada layanan tersedia</b><p class="muted">Layanan yang bisa dipesan belum dibuka. Silakan cek lagi nanti.</p></div>';
+          return;
+        }
         $("#p-buka").innerHTML = '<div class="bk"><form class="bkf" id="f-buka"><input type="hidden" name="kat" value="Order baru"><section class="bs" id="jenis"><h3><i>1</i><span>Jenis order<small>Pilih jenis order.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih jenis order">' + jnHtml() + '</div></section><section class="bs" id="plat"><h3><i>2</i><span>Platform<small>Satu permintaan untuk satu platform.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih platform">' + platHtml() + '</div><div class="tpw" id="tp" hidden></div></section>' +
           '<section class="bs" id="ord"><h3><i>2</i><span>Pilih jasa<small>Bisa lebih dari satu. Harga di sini perkiraan.</small></span></h3><div id="pk-warn"></div><div class="jq-s"><i class="bi bi-search"></i><input type="text" data-pks placeholder="Cari jasa, misalnya shop, rank, atau bot" autocomplete="off" aria-label="Cari jasa"></div><input type="hidden" name="paket"><div id="pk-box"></div></section>' +
           '<section class="bs" id="inf" hidden><h3><i>3</i><span id="inf-t">Info tambahan</span></h3><div id="inf-b"></div></section>' +
