@@ -134,7 +134,7 @@ function linkPesan(pesan) {
 }
 
 /* Tombol "Pesan paket ini" di Harga hosting: langsung ke form buka ticket (belum login diminta masuk dulu). */
-function linkOrder() { return ROOT + "dashboard/buka"; }
+function linkOrder() { return ROOT + "dashboard/products"; }
 function pasangOrder() {
   document.addEventListener("click", function (e) {
     const a = e.target.closest && e.target.closest("a[data-order]"); if (!a) return;

@@ -114,6 +114,12 @@
   function JK() { return Object.keys(HG().jasa); }
   function JM(k) { var m = HG().meta[k]; return m || JDEF[k] || { nama: k, ic: "tag" }; }
   function JR(k) { return k === "hosting" ? HG().hosting : (HG().jasa[k] || []); }
+  /* info tambahan per platform (mis. Info server): diatur admin lewat Jasa > Ubah jasa */
+  var JFD = { minecraft: { on: true, judul: "Info server", sub: "Wajib untuk Minecraft, supaya teknisi tahu servernya berjalan di mana.", note: "Jangan pernah mengirim password akun hosting kamu, di sini maupun di ticket.", fields: [{ id: "hosting", label: "Server kamu di-hosting di mana?", type: "text", ph: "Contoh: RaeHost", req: true }, { id: "versi", label: "Versi server", type: "text", ph: "Contoh: Paper 1.21.4 atau Bedrock 1.21", req: true }] } };
+  var JDS = { minecraft: "Setup server, plugin, mod, dan skin Minecraft.", discord: "Setup server, role, bot, dan keamanan Discord.", hosting: "Paket hosting untuk server game dan komunitasmu." };
+  function JF(k) { var m = k === "hosting" ? null : (HG().meta[k] || JDEF[k]), f = m && m.info; return f || JFD[k] || { on: false, judul: "Info tambahan", sub: "", note: "", fields: [] }; }
+  function JFOn(k) { var f = k ? JF(k) : null; return !!(f && f.on && (f.fields || []).length); }
+  function JDesc(k) { var m = k === "hosting" ? null : (HG().meta[k] || JDEF[k]); return (m && m.desc) || JDS[k] || (JR(k).length + " pilihan jasa"); }
   var SI = { "Ticket terbuka": "chat-dots", "Sedang diproses": "lightning-charge", "Total ticket": "tags", "Total pesanan": "receipt", "Ticket aktif": "chat-dots", "Ticket selesai": "check2", "Pesanan berjalan": "lightning-charge", "Menunggu pembayaran": "receipt", "Tagihan aktif": "cash-stack" };
   function stat(l, v) { return '<div class="dstat"><span class="si"><i class="bi bi-' + SI[l] + '"></i></span><div><small>' + l + "</small><b>" + v + "</b></div></div>"; }
   function table(h, rows, cls) {
@@ -190,8 +196,8 @@
   }
 
   function dashInit(adm, root) {
-    var bcat = "semua", bpg = 0;
-    var pfSw = false, mfaSt = null, mfaEn = null, mfaOff = false, mfaBusy = false, ifl = "Semua", iq = "", id1 = "", id2 = "", dpOn = false, dpStep = 1, dpY = 0, dpM = 0, ipg = 1, iopen = "", tnw = false, idet = "", isort = "desc", kinfo = false, kf = "Semua", kk = "Semua", kq = "", stab = "aktif", stabFor = "", kpg = 1, rlOpen = false, ctab = "aktif", ptab = "profil", tab = "ringkasan", sel = null, tg = "aktif", hs = "minecraft", tv = "list", af = "Aktif", aq = "", foto = "", bsv = "minecraft", bfil = "semua", bnew = false, BF = {}, lastTab = "", lastSg = "", hcat = {}, cq = "";
+    var bcat = "semua", bpg = 0, bq = "", binfo = {}, bshow = false;
+    var nftab = "semua", pfSw = false, mfaSt = null, mfaEn = null, mfaOff = false, mfaBusy = false, ifl = "Semua", iq = "", id1 = "", id2 = "", dpOn = false, dpStep = 1, dpY = 0, dpM = 0, ipg = 1, iopen = "", tnw = false, idet = "", isort = "desc", kinfo = false, kf = "Semua", kk = "Semua", kq = "", stab = "aktif", stabFor = "", kpg = 1, rlOpen = false, ctab = "aktif", ptab = "profil", tab = "ringkasan", sel = null, tg = "aktif", hs = "minecraft", tv = "list", af = "Aktif", aq = "", foto = "", bsv = "minecraft", bfil = "semua", bnew = false, BF = {}, lastTab = "", lastSg = "", hcat = {}, cq = "";
     document.body.classList.add("is-dash");
     var scrim = document.createElement("div"); scrim.className = "side-scrim"; document.body.appendChild(scrim);
     function isMob() { return window.matchMedia("(max-width:820px)").matches; }
@@ -235,17 +241,19 @@
       nr.appendChild(uw); uSync();
       if (!adm) {
         var nw = document.createElement("div"); nw.className = "nwrap";
-        nw.innerHTML = '<button type="button" class="nbell" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false"><svg class="nbi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="nb" hidden>0</b></button><div class="nmenu" hidden><div class="nm-h"><div class="nm-ti"><b>Notifikasi</b><span class="nm-cn" hidden></span></div><button type="button" class="nm-all"><i class="bi bi-check2-all"></i> Tandai dibaca</button></div><div class="nm-l"></div><div class="nm-f"><button type="button" class="nm-p" hidden><i class="bi bi-bell"></i> Aktifkan notifikasi browser</button></div></div>';
+        nw.innerHTML = '<button type="button" class="nbell" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false"><svg class="nbi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="nb" hidden>0</b></button><div class="nmenu" hidden><div class="nm-h"><div class="nm-ti"><b>Notifikasi</b><span class="nm-cn" hidden></span></div><button type="button" class="nm-all"><i class="bi bi-check2-all"></i> Tandai dibaca</button></div><div class="nm-l"></div><div class="nm-f"><button type="button" class="nm-p" hidden><i class="bi bi-bell"></i> Aktifkan notifikasi browser</button><button type="button" class="nm-go" data-nall>Lihat semua notifikasi</button></div></div>';
         nr.insertBefore(nw, uw);
         var nbtn = $(".nbell", nw), nmn = $(".nmenu", nw), nbg = $(".nb", nw), seen = null;
         function nOpen(o) { nmn.hidden = !o; nbtn.setAttribute("aria-expanded", String(o)); if (o) { uOpen(false); nfUp(); } }
         function ago(ts) { var m = Math.round((Date.now() - ts) / 60000); return m < 1 ? "Baru saja" : m < 60 ? m + " mnt lalu" : m < 1440 ? Math.floor(m / 60) + " jam lalu" : new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short" }); }
         nfUp = function () {
-          if (!adm) nExp(); var aA = nfMine(), a = aA.filter(nPanel), un = a.filter(function (n) { return !n.r; });
+          if (!adm) nExp(); var aA = nfMine(), pa = aA.filter(nPanel), a = pa.filter(function (n) { return Date.now() - n.ts <= 7 * 864e5; }), un = a.filter(function (n) { return !n.r; }); /* panel navbar: hanya 7 hari terakhir, sisanya di menu Notifikasi */
+          var cnf = $("#c-notifikasi"); if (cnf) { var nun = pa.filter(function (n) { return !n.r; }).length; cnf.textContent = nun > 99 ? "99+" : nun; cnf.hidden = !nun; }
+          if (typeof nfPage === "function" && tab === "notifikasi") nfPage();
           nbg.hidden = !un.length; nbg.textContent = un.length > 9 ? "9+" : un.length;
           nbtn.setAttribute("aria-label", "Notifikasi" + (un.length ? ", " + un.length + " belum dibaca" : ""));
           var SV = { bill: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', tk: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>' };
-          var row = function (n) { return '<button type="button" class="nm-i' + (n.r ? "" : " un") + '" data-n="' + n.id + '"><span class="nm-ic ' + n.k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (SV[n.k] || SV.tk) + '</svg></span><span class="nm-t"><b>' + e(n.t) + "</b><small>" + e(n.x) + "</small><em>" + ago(n.ts) + "</em></span></button>"; };
+          var row = function (n) { return '<button type="button" class="nm-i' + (n.r ? "" : " un") + '" data-n="' + n.id + '"><span class="nm-t"><b>' + e(n.t) + "</b><small>" + e(n.x) + "</small><em>" + ago(n.ts) + "</em></span></button>"; };
           var lt = a.slice(0, 20), nu = lt.filter(function (n) { return !n.r; }), nr0 = lt.filter(function (n) { return n.r; });
           $(".nm-l", nw).innerHTML = (nu.length ? '<div class="nm-g">Baru <b>' + nu.length + "</b></div>" + nu.map(row).join("") : "") + (nr0.length ? '<div class="nm-g">Sebelumnya</div>' + nr0.map(row).join("") : "") || '<div class="nm-e"><span class="nm-eb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><b>Belum ada notifikasi</b><small>Balasan admin dan update invoice akan muncul di sini.</small></div>';
           var cn0 = $(".nm-cn", nw); cn0.hidden = !un.length; cn0.textContent = un.length + " baru";
@@ -255,6 +263,7 @@
         };
         nbtn.addEventListener("click", function (ev) { ev.stopPropagation(); nOpen(nmn.hidden); });
         $(".nm-all", nw).addEventListener("click", function () { var a = nfAll(); a.forEach(function (n) { if (n.u === "__me" || n.u === me()) n.r = true; }); sv("nx-notif", a); nfUp(); });
+        $(".nm-go", nw).addEventListener("click", function () { nOpen(false); tnw = false; tab = "notifikasi"; nftab = "semua"; setOpen(false); draw(); });
         $(".nm-p", nw).addEventListener("click", function () { Notification.requestPermission().then(function () { nfUp(); toast(Notification.permission === "granted" ? "Notifikasi browser aktif" : "Izin notifikasi ditolak"); }); });
         $(".nm-l", nw).addEventListener("click", function (ev) {
           var it = ev.target.closest("[data-n]"); if (!it) return;
@@ -281,7 +290,7 @@
       window.addEventListener("resize", function () { if (!isMob()) root.classList.remove("open"), scrim.classList.remove("on"); syncT(); });
       syncT();
     })();
-    function out() { ss("nx-role", ""); ss("nx-arole", ""); var to = adm ? "/nexora-admin-access" : "/masuk"; if (window.NX && NX.live) return NX.logout().then(function () { go(to); }, function () { go(to); }); go(to); }
+    function out() { try { Object.keys(localStorage).filter(function (k) { return k.indexOf("nx-draft-") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (x) {} ss("nx-role", ""); ss("nx-arole", ""); var to = adm ? "/nexora-admin-access" : "/masuk"; if (window.NX && NX.live) return NX.logout().then(function () { go(to); }, function () { go(to); }); go(to); }
     function outAsk() {
       modal('<div class="mbox sm warn" role="alertdialog" aria-modal="true" aria-labelledby="lo-t"><span class="warn-ic"><i class="bi bi-box-arrow-right"></i></span><div class="mb"><h3 id="lo-t">Keluar dari akun?</h3><p>Apakah kamu yakin ingin keluar dari akun?</p></div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button type="button" class="btn dng" data-ok>Ya, keluar</button></div></div>', function (m, close) {
         $("[data-ok]", m).addEventListener("click", out);
@@ -432,12 +441,14 @@
       }).join("") || '<div class="dcard empty"><i class="bi bi-people"></i><b>Customer tidak ditemukan</b></div>';
     }
     function nfAll() { return ld("nx-notif", []); }
+    /* simpan maksimal 100 notifikasi per akun; yang paling lama terhapus total kalau ada yang baru */
+    function nCap(a) { var c = {}; return a.filter(function (n) { var k = n.u || ""; c[k] = (c[k] || 0) + 1; return c[k] <= 100; }); }
     function nfMine() { return nfAll().filter(function (n) { return n.u === "__me" || n.u === me(); }); }
     function nt(x, kind, title, text, ev, extra) {
       ev = ev || (title.indexOf("Balasan baru") === 0 ? "reply" : title === "Status diperbarui" ? "status" : title === "Ticket diambil alih" ? "takeover" : title === "Ticket ditutup" ? "closed" : "");
       var a = nfAll(), o = { id: "N" + Date.now() + Math.random().toString(36).slice(2, 6), u: x.user, k: kind, t: title, x: text, tk: x.id, ts: Date.now(), r: false, ev: ev };
       if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
-      a.unshift(o); sv("nx-notif", a.slice(0, 60));
+      a.unshift(o); sv("nx-notif", nCap(a));
     }
     /* ===== Tutup ticket otomatis: 3 hari tanpa aktivitas chat =====
        Mode demo dikerjakan di sini (dicek tiap menit). Versi live dikerjakan database (supabase/021_tutup_ticket_otomatis.sql).
@@ -483,7 +494,7 @@
         var key = "exp-" + b.id + "-" + b.jatuh; if (a.some(function (n) { return n.key === key; })) return;
         a.unshift({ id: "N" + Date.now() + Math.random().toString(36).slice(2, 6), u: b.user, k: "bill", t: "Layanan hampir berakhir", x: "Perpanjangan " + b.id + " jatuh tempo " + (dl === 0 ? "hari ini" : dl + " hari lagi"), tk: b.tk, ts: Date.now(), r: false, ev: "expiring", bl: b.id, key: key }); ch = true;
       });
-      if (ch) sv("nx-notif", a.slice(0, 60));
+      if (ch) sv("nx-notif", nCap(a));
     }
     var nfUp, nfClose;
     function isF() { return adm && arole() === "Founder"; }
@@ -708,9 +719,12 @@
       });
     }
     /* Tab ticket customer: dikelompokkan menurut kebutuhan customer (bukan tahapan internal) */
-    var KTB = [["Semua", "Semua"], ["Menunggu", "Menunggu balasan"], ["Perlu", "Bayar"], ["Diproses", "Diproses"], ["Selesai", "Selesai"]];
+    var KTB = [["Semua", "Semua"], ["Menunggu", "Menunggu balasan"], ["Perlu", "Bayar"], ["Diproses", "Diproses"], ["Selesai", "Selesai"], ["Ditutup", "Ditutup"]];
+    /* ticket yang ditutup otomatis oleh sistem (tidak ada aktivitas), bukan ditutup admin */
+    function isAuto(x) { return cl(x) && /^Sistem( \(otomatis\))?$/i.test(String(x.cby || "")); }
     function kIn(x, f) {
-      if (f === "Selesai") return cl(x) || x.st === "Orderan Selesai" || x.st === "Selesai";
+      if (f === "Ditutup") return isAuto(x);
+      if (f === "Selesai") return !isAuto(x) && (cl(x) || x.st === "Orderan Selesai" || x.st === "Selesai");
       if (cl(x)) return false;
       if (f === "Semua") return true;
       if (f === "Perlu") return x.st === "Menunggu pembayaran";
@@ -718,7 +732,7 @@
       if (f === "Diproses") return x.st === "Terhubung dengan admin" || x.st === "Pembayaran Dikonfirmasi" || x.st === "Pesanan Diproses" || x.st === "Diproses";
       return false;
     }
-    var KE = { Semua: ["Belum ada ticket aktif", "Buka ticket baru untuk order atau bertanya ke tim NEXORA."], Perlu: ["Belum ada ticket yang perlu dibayar", "Ticket yang menunggu pembayaran akan muncul di sini."], Menunggu: ["Tidak ada ticket yang menunggu balasan", "Ticket yang baru dibuka dan belum dibalas tim NEXORA akan muncul di sini."], Diproses: ["Belum ada ticket yang sedang diproses", "Ticket yang sedang dikerjakan tim NEXORA akan muncul di sini."], Selesai: ["Belum ada ticket selesai", "Ticket yang sudah selesai atau ditutup akan muncul di sini."] };
+    var KE = { Semua: ["Belum ada ticket aktif", "Buka ticket baru untuk order atau bertanya ke tim NEXORA."], Perlu: ["Belum ada ticket yang perlu dibayar", "Ticket yang menunggu pembayaran akan muncul di sini."], Menunggu: ["Tidak ada ticket yang menunggu balasan", "Ticket yang baru dibuka dan belum dibalas tim NEXORA akan muncul di sini."], Diproses: ["Belum ada ticket yang sedang diproses", "Ticket yang sedang dikerjakan tim NEXORA akan muncul di sini."], Selesai: ["Belum ada ticket selesai", "Ticket yang sudah selesai atau ditutup admin akan muncul di sini."], Ditutup: ["Belum ada ticket yang ditutup otomatis", "Ticket yang ditutup otomatis karena tidak ada aktivitas akan muncul di sini."] };
     function kTabs() {
       var all = kSrc(), its = adm ? [["Aktif", "Semua"]].concat(ST.map(function (s2) { return [s2, SHORT[s2]]; })).concat([["Riwayat", "Riwayat"]]) : KTB;
       return '<div class="tkx-tw"><div class="tkx-tabs' + (adm ? "" : " ktb") + '" role="tablist" aria-label="Filter status ticket">' + its.map(function (it) {
@@ -811,7 +825,7 @@
         var t = cur.filter(function (x) { return x.id === sel; })[0];
         if (t && tv === "chat") return '<div class="tk adm cs chat tkx-chat tkx-two' + (kinfo ? " has-info" : "") + '">' + sidePane(t) + '<div class="tk-chat">' + thread(t, true) + "</div>" + tkInfo(t) + "</div>";
         if (tnw) return tanyaForm();
-        return '<div class="tkx"><button type="button" class="btn tkx-new" data-tnw>' + (actCount() >= MAXT ? "Lanjutkan ticket" : "Ticket bantuan") + '</button>' + kShell() + "</div>";
+        return '<div class="tkx"><button type="button" class="btn tkx-new" data-tnw>' + "Ticket bantuan" + '</button>' + kShell() + "</div>";
       }
       var all = TK();
       if (!all.some(function (x) { return x.id === sel; })) sel = null;
@@ -833,28 +847,172 @@
         opts.map(function (st) { return '<button class="dd-opt" type="button" role="option" data-v="' + e(st) + '" aria-selected="' + (st === cur) + '">' + (st === "Aktif" ? '<i class="sdot all"></i>' : dot(st)) + '<span class="tx"><b>' + e(lab(st)) + '</b></span><em class="tkf-n">' + cnt(st) + '</em><i class="bi bi-check2 ck"></i></button>'; }).join("") + "</div></div>";
     }
     /* ===== Buka ticket: kartu paket (pengganti dropdown) ===== */
-    function pkUnit() { return bsv === "hosting" ? "per bulan" : "sekali bayar"; }
+    /* kata panjang tanpa spasi boleh dipecah (spasi tak terlihat), supaya baris deskripsi terisi penuh sampai tepi kartu sebelum dipotong */
+    function pkBrk(t) { return String(t || "").replace(/\S{14,}/g, function (w) { return w.split("").join("\u200b"); }); }
+    function pIt(p) { return !!p && bsv !== "hosting" && p.satuan === "item" && Number(p.maks) >= 2; }
+    function pMx(p) { return pIt(p) ? Math.min(50, Math.floor(Number(p.maks))) : 1; }
+    function pQ(p) { return pIt(p) ? Math.max(1, Math.min(pMx(p), Math.floor(Number(bqt[p.nama])) || 1)) : 1; }
+    function pkUnit(p) { return bsv === "hosting" ? "/ bulan" : pIt(p) ? "/ item" : "/ paket"; }
+    /* pindah platform/jenis order: pilihan lama disimpan di keranjang, bukan dihapus */
+    function bkStash() { var f = $("#f-buka"); if (!f || !bsv) return; if (f.paket.value) bst[bsv] = { v: f.paket.value, q: bqt }; else delete bst[bsv]; }
+    /* ===== Draft form Mulai Order: tersimpan di browser supaya tidak mengulang saat halaman di-refresh.
+       Hilang kalau permintaan terkirim, logout, atau 24 jam tidak diubah. Satu draft per akun. ===== */
+    var DR_MS = 864e5, drT = null, drBusy = false;
+    function drKey() { return "nx-draft-" + (ss("nx-email") || me()); }
+    function drClear() { clearTimeout(drT); try { localStorage.removeItem(drKey()); } catch (x) {} }
+    function drSave() {
+      var f = $("#f-buka"); if (!f || drBusy || f.dataset.drOff || f.kat.value !== "Order baru") return;
+      var st = {}; Object.keys(bst).forEach(function (k) { if (bst[k] && bst[k].v) st[k] = { v: bst[k].v, q: bst[k].q || {} }; });
+      if (f.paket.value) st[bsv] = { v: f.paket.value, q: bqt };
+      var has = Object.keys(st).length || f.msg.value.trim() || Object.keys(binfo).some(function (k) { return String(binfo[k] || "").trim(); });
+      try { if (has) localStorage.setItem(drKey(), JSON.stringify({ t: Date.now(), jn: bjn, sp: bsp, tp: btp, st: st, inf: binfo, msg: f.msg.value })); else localStorage.removeItem(drKey()); } catch (x) {}
+    }
+    function drLater() { clearTimeout(drT); drT = setTimeout(drSave, 350); }
+    if (!window.__nxDr) { window.__nxDr = 1; window.addEventListener("pagehide", function () { if (window.__nxDrSave) window.__nxDrSave(); }); window.addEventListener("beforeunload", function () { if (window.__nxDrSave) window.__nxDrSave(); }); }
+    window.__nxDrSave = drSave;
+    /* pulihkan draft ke form (dipanggil sekali waktu form dibuat). Katalog dicek ulang: jasa yang sudah tidak ada dibuang. */
+    function drLoad(f) {
+      var raw = null, d = null; try { raw = localStorage.getItem(drKey()); d = raw ? JSON.parse(raw) : null; } catch (x) { d = null; }
+      if (!d || !d.t || Date.now() - d.t > DR_MS || typeof d.st !== "object") { if (raw) drClear(); return false; }
+      var ks = JK(), st = {};
+      Object.keys(d.st || {}).forEach(function (k) {
+        if (k !== "hosting" && ks.indexOf(k) < 0) return;
+        var rs = JR(k), nm = pkList(d.st[k] && d.st[k].v).filter(function (n) { return rs.some(function (r) { return r.nama === n; }); });
+        if (!nm.length) return;
+        var q = {}; nm.forEach(function (n) { var x = d.st[k].q && d.st[k].q[n]; if (x) q[n] = x; });
+        st[k] = { v: nm.join(PSEP), q: q };
+      });
+      var tx = String(d.msg || "").slice(0, 1000), hasInf = d.inf && Object.keys(d.inf).some(function (k) { return String(d.inf[k] || "").trim(); });
+      if (!Object.keys(st).length && !tx.trim() && !hasInf) { drClear(); return false; }
+      var jn = d.jn === "hosting" || !ks.length ? "hosting" : "setup", sp = ks.indexOf(d.sp) >= 0 ? d.sp : (ks[0] || "");
+      bjn = jn; bsp = sp; bsv = jn === "hosting" ? "hosting" : sp; bst = st;
+      $$("[data-jn]", f).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.jn === bjn); });
+      $$("[data-svc]", f).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
+      drBusy = true;
+      try {
+        bukaSync();
+        btp = bsv !== "hosting" && TPon(bsv) && TPo(bsv).some(function (o) { return o.id === d.tp; }) ? d.tp : "";
+        binfo = {}; Object.keys(d.inf || {}).forEach(function (k) { binfo[k] = String(d.inf[k] == null ? "" : d.inf[k]).slice(0, 400); });
+        f.msg.value = tx; var cc = $("#cc"); if (cc) cc.textContent = tx.length;
+        var tw = $("#tp"), iw = $("#inf"); if (tw) tw.dataset.k = ""; if (iw) iw.dataset.k = "";
+        bukaSync(); pkDraw(JR(bsv)); bukaSync();
+        f.msg.style.height = "auto"; f.msg.style.height = Math.min(f.msg.scrollHeight + 2, 420) + "px";
+      } finally { drBusy = false; }
+      return true;
+    }
+    /* jasa terpilih di platform ini yang tidak cocok dengan jenis server yang dipilih (tidak dihapus otomatis, customer yang memutuskan) */
+    function bkTbd(rows) { if (bsv === "hosting" || !btp || !TPon(bsv)) return []; return pkList($("#f-buka").paket.value).filter(function (n) { var x = rows.filter(function (r) { return r.nama === n; })[0]; return x && !pkOk(bsv, x, btp); }); }
+    function bkOthers() { return Object.keys(bst).filter(function (k) { return k !== bsv && bst[k] && bst[k].v; }); }
     var PSEP = " + ";
     function pkList(v) { return v ? String(v).split(PSEP).filter(Boolean) : []; }
     function pkSubj(l) { return "Order " + (l[0] || "") + (l.length > 1 ? " +" + (l.length - 1) : ""); }
+    /* gambar kecil + ikon cadangan untuk baris di "Jasa yang diminta" */
+    function sjIc(k) { return k === "hosting" ? "hdd-network" : JM(k).ic; }
+    function sjIm(f, ic) { return '<span class="sj-im' + (f ? "" : " ph") + '">' + (f ? '<img src="' + e(f) + '" alt="">' : '<i class="bi bi-' + e(ic) + '"></i>') + "</span>"; }
+    function pillTxt(p) { return pIt(p) ? pQ(p) + " dipilih" : "Dipilih"; }
+    function jcBtn(on) { return bsv === "hosting" ? (on ? '<i class="bi bi-x-lg"></i><span>Batalkan</span>' : '<i class="bi bi-plus-lg"></i><span>Pilih</span>') : (on ? '<i class="bi bi-x-lg"></i><span>Hapus</span>' : '<i class="bi bi-plus-lg"></i><span>Tambah</span>'); }
     function pkDraw(rows) {
-      var f = $("#f-buka"), box = $("#pk-box"); if (!f || !box) return;
-      var cats = [], sl = pkList(f.paket.value), cur = sl[0];
+      var f = $("#f-buka"), box = $("#pk-box"); if (!f || !box) return; var all = rows; rows = pkFilt(rows); var sx0 = $(".tkx-tabs", box); sx0 = sx0 ? sx0.scrollLeft : 0;
+      var cats = [], sl = pkList(f.paket.value), cur = sl[0], q = bq.trim().toLowerCase();
       rows.forEach(function (p) { if (cats.indexOf(p.kat) < 0) cats.push(p.kat); });
       if (bcat !== "semua" && cats.indexOf(bcat) < 0) bcat = "semua";
-      var chips = cats.length > 1 ? '<div class="chips mini pk-chips" role="group" aria-label="Kategori paket">' + ["semua"].concat(cats).map(function (c) { var n = c === "semua" ? rows.length : rows.filter(function (p) { return p.kat === c; }).length; return '<button class="chip" type="button" data-pkc="' + e(c) + '" aria-pressed="' + (c === bcat) + '">' + (c === "semua" ? "Semua" : e(c)) + " <b>" + n + "</b></button>"; }).join("") + "</div>" : "";
-      var lst = rows.filter(function (p) { return bcat === "semua" || p.kat === bcat; }), ps = window.innerWidth <= 640 ? 4 : 6, np = Math.max(1, Math.ceil(lst.length / ps));
+      var ckey = JSON.stringify([bsv, rows.length].concat(cats.map(function (c) { return [c, rows.filter(function (p) { return p.kat === c; }).length]; })));
+      var chips = cats.length >= 1 ? '<div class="tkx-tw pk-tw" data-k="' + e(ckey) + '"><div class="tkx-tabs" role="tablist" aria-label="Kategori jasa">' + ["semua"].concat(cats).map(function (c) { return '<button type="button" role="tab" data-pkc="' + e(c) + '" aria-selected="' + (c === bcat) + '">' + (c === "semua" ? "Semua" : e(c)) + "</button>"; }).join("") + '</div><button type="button" class="tkx-ar l" aria-label="Geser ke kiri"><i class="bi bi-chevron-left"></i></button><button type="button" class="tkx-ar r" aria-label="Geser ke kanan"><i class="bi bi-chevron-right"></i></button></div>' : "";
+      var lst = rows.filter(function (p) { return (bcat === "semua" || p.kat === bcat) && (!q || (p.nama + " " + p.kat + " " + (p.ringkas || "") + " " + (p.fitur || []).join(" ")).toLowerCase().indexOf(q) >= 0); }), ps = window.innerWidth <= 640 ? 4 : 6, np = Math.max(1, Math.ceil(lst.length / ps));
       if (bpg < 1) { var ci = -1; lst.forEach(function (p, i) { if (p.nama === cur) ci = i; }); bpg = ci >= 0 ? Math.floor(ci / ps) + 1 : 1; }
       if (bpg > np) bpg = np;
+      var ico = bsv === "hosting" ? "hdd-network" : JM(bsv).ic;
       var cards = lst.slice((bpg - 1) * ps, bpg * ps).map(function (p) {
-        var fi = (p.fitur || []).slice(0, 3);
-        return '<button type="button" class="pk" data-pk="' + e(p.nama) + '" aria-pressed="' + (sl.indexOf(p.nama) >= 0) + '"><span class="pk-ck" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span class="pk-nm"><b>' + e(p.nama) + "</b>" + (p.populer ? '<em class="pk-pop"><i class="bi bi-stars"></i> Populer</em>' : "") + "</span>" +
-          (p.ringkas ? '<span class="pk-ds">' + e(p.ringkas) + "</span>" : "") +
-          (fi.length ? '<span class="pk-ft">' + fi.map(function (x) { return "<span>" + e(x) + "</span>"; }).join("") + "</span>" : "") +
-          '<span class="pk-pr"><strong>' + rp(p.harga) + "</strong><small>" + pkUnit() + "</small></span></button>";
+        var on = sl.indexOf(p.nama) >= 0;
+        return '<article class="jc' + (on ? " sel" : "") + (pIt(p) ? " it" : "") + '"><div class="jc-im' + (p.foto ? "" : " ph") + '">' + (p.foto ? '<img src="' + e(p.foto) + '" alt="" loading="lazy">' : '<i class="bi bi-' + e(ico) + '"></i>') + '<span class="jc-pill" aria-hidden="true"><i class="bi bi-check-lg"></i><span data-pt>' + pillTxt(p) + '</span></span></div><div class="jc-bd"><span class="jc-tg">' + jcTg(p) + '</span><b class="jc-n">' + e(p.nama) + "</b>" + (p.populer ? '<em class="jc-pop"><i class="bi bi-stars"></i> Populer</em>' : "") + (p.ringkas ? '<p class="jc-ds">' + e(pkBrk(p.ringkas)) + "</p>" : "") + '</div><div class="jc-pr"><strong>' + rp(p.harga) + "</strong><small>" + pkUnit(p) + '</small></div><div class="jc-ac"><button type="button" class="jc-add' + (bsv === "hosting" ? " hs" : "") + '" data-pk="' + e(p.nama) + '" aria-pressed="' + on + '">' + jcBtn(on) + '</button>' + (pIt(p) ? '<div class="jc-qty" data-q="' + e(p.nama) + '" role="group" aria-label="Jumlah ' + e(p.nama) + '"><button type="button" class="jc-qb" data-pkq="' + e(p.nama) + '" data-dq="-1" aria-label="Kurangi jumlah"><i class="bi bi-dash-lg"></i></button><span class="jc-qn"><b data-qv>' + pQ(p) + '</b><small>Maks ' + pMx(p) + '</small></span><button type="button" class="jc-qb' + (pQ(p) >= pMx(p) ? " mx" : "") + '" data-pkq="' + e(p.nama) + '" data-dq="1" aria-label="Tambah jumlah"><i class="bi bi-plus-lg"></i></button></div>' : "") + '<button type="button" class="jc-xp" data-pkd="' + e(p.nama) + '" aria-label="Lihat detail ' + e(p.nama) + '"><i class="bi bi-arrows-angle-expand"></i></button></div></article>';
       }).join("");
-      var a0 = (bpg - 1) * ps, foot = np > 1 ? '<div class="pk-foot"><span class="pk-rg">' + (a0 + 1) + "–" + Math.min(a0 + ps, lst.length) + " dari " + lst.length + ' paket</span><div class="pk-nav"><button type="button" class="tkx-pb" data-pkpg="prev" aria-label="Halaman sebelumnya"' + (bpg <= 1 ? " disabled" : "") + '><i class="bi bi-chevron-left"></i></button><span class="pk-pn">' + bpg + " / " + np + '</span><button type="button" class="tkx-pb" data-pkpg="next" aria-label="Halaman berikutnya"' + (bpg >= np ? " disabled" : "") + '><i class="bi bi-chevron-right"></i></button></div></div>' : "";
-      box.innerHTML = !bsv ? '<div class="pk-empty"><i class="bi bi-hand-index-thumb"></i><span>Pilih jenis layanan di atas dulu, nanti daftar paketnya muncul di sini.</span></div>' : rows.length ? chips + '<div class="pk-grid' + (bsv === "hosting" ? "" : " multi") + '" role="group" aria-label="Pilih paket">' + cards + "</div>" + foot : '<div class="pk-empty"><i class="bi bi-inbox"></i><span>Belum ada paket untuk layanan ini.</span></div>';
+      var a0 = (bpg - 1) * ps, foot = np > 1 ? '<div class="pk-foot"><span class="pk-rg">' + (a0 + 1) + "–" + Math.min(a0 + ps, lst.length) + " dari " + lst.length + ' jasa</span><div class="pk-nav"><button type="button" class="tkx-pb" data-pkpg="prev" aria-label="Halaman sebelumnya"' + (bpg <= 1 ? " disabled" : "") + '><i class="bi bi-chevron-left"></i></button><span class="pk-pn">' + bpg + " / " + np + '</span><button type="button" class="tkx-pb" data-pkpg="next" aria-label="Halaman berikutnya"' + (bpg >= np ? " disabled" : "") + '><i class="bi bi-chevron-right"></i></button></div></div>' : "";
+      var res = !bsv ? '<div class="pk-empty"><i class="bi bi-hand-index-thumb"></i><span>Pilih platform di atas dulu, nanti daftar jasanya muncul di sini.</span></div>' : !rows.length ? '<div class="pk-empty"><i class="bi bi-inbox"></i><span>' + (all.length ? "Belum ada jasa yang cocok untuk pilihan ini." : "Belum ada jasa untuk platform ini.") + '</span></div>' : !lst.length ? '<div class="pk-empty"><i class="bi bi-search"></i><span>Tidak ada jasa yang cocok dengan pencarianmu.</span></div>' : '<div class="jc-grid" role="group" aria-label="Pilih jasa">' + cards + "</div>" + foot;
+      var hc = bsv && rows.length ? chips : "", tw0 = box.firstElementChild, tbn;
+      tw0 = tw0 && tw0.classList.contains("pk-tw") ? tw0 : null;
+      if (hc && tw0 && tw0.dataset.k === ckey) {
+        /* kategori sama: tab dibiarkan, hanya pilihan yang berpindah (latar bergeser mulus) */
+        tbn = $(".tkx-tabs", tw0); $$("[data-pkc]", tbn).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.pkc === bcat); });
+        while (tw0.nextSibling) box.removeChild(tw0.nextSibling);
+        tw0.insertAdjacentHTML("afterend", res); tabInd(tbn, true);
+      } else { box.innerHTML = hc + res; tbn = $(".tkx-tabs", box); if (tbn) { tbn.scrollLeft = sx0; tabInd(tbn, false); } }
+      if (tbn) { var on = $('[aria-selected="true"]', tbn); if (on) { var lf = on.offsetLeft; if (lf < tbn.scrollLeft) tbn.scrollTo({ left: Math.max(0, lf - 12), behavior: "smooth" }); else if (lf + on.offsetWidth > tbn.scrollLeft + tbn.clientWidth) tbn.scrollTo({ left: lf + on.offsetWidth - tbn.clientWidth + 12, behavior: "smooth" }); } tkAr(); requestAnimationFrame(function () { tabInd(tbn, false); tkAr(); }); }
+    }
+    /* Jenis server: pilihan lanjutan di bawah Platform (mis. Java / Bedrock). Diatur admin lewat Jasa > Ubah jasa. */
+    var btp = "", bst = {}, bqt = {}; /* bst: pilihan di platform lain (masih di keranjang), bqt: jumlah per item di platform aktif */
+    var TPD = { minecraft: { on: true, judul: "Jenis server", opts: [{ id: "java", nama: "Minecraft Java", ic: "display" }, { id: "bedrock", nama: "Minecraft Bedrock", ic: "controller" }, { id: "gabung", nama: "Java + Bedrock", ic: "arrow-left-right", gabung: true }] } };
+    function TPc(k) { var m = k && k !== "hosting" ? HG().meta[k] : null, t = m && m.tipe; return t || TPD[k] || { on: false, judul: "Jenis server", opts: [] }; }
+    function TPon(k) { var t = k ? TPc(k) : null; return !!(t && t.on && (t.opts || []).length); }
+    function TPo(k) { return TPon(k) ? TPc(k).opts : []; }
+    /* paket tampil hanya kalau Cocok untuk-nya memuat pilihan customer. Kosong = tidak cocok untuk jenis server mana pun. Pilihan gabungan menampilkan semuanya. */
+    function pkOk(k, p, id) { var o = TPo(k).filter(function (x) { return x.id === id; })[0]; if (!o || o.gabung) return true; var c = p.cocok || []; return c.indexOf(id) >= 0; }
+    function pkFilt(rows) { return btp && TPon(bsv) ? rows.filter(function (p) { return pkOk(bsv, p, btp); }) : rows; }
+    function cocokSel(p, k) { var os = TPo(k).filter(function (x) { return !x.gabung; }), c = (p.cocok || []).filter(function (id) { return os.some(function (o) { return o.id === id; }); }); return { os: os, c: c }; }
+    function cocokLim(p, k) { var z = cocokSel(p, k); return z.c.length > 0 && z.c.length < z.os.length; }
+    function cocokTxt(p, k) { var z = cocokSel(p, k); if (!z.c.length) return "Belum diatur"; if (z.c.length >= z.os.length) return "Semua " + String(TPc(k).judul || "jenis server").toLowerCase(); return z.os.filter(function (o) { return z.c.indexOf(o.id) >= 0; }).map(function (o) { return o.nama; }).join(", "); }
+    /* label kecil di kartu produk: titik warna per jenis server (maks 3) + nama, sama seperti "Cocok untuk" di popup. Kalau cocok untuk semua, tanpa titik warna. */
+    function jcTg(p) {
+      if (!TPon(bsv)) return "<i></i>" + e(p.kat);
+      var z = cocokSel(p, bsv), d = z.c.length && z.c.length < z.os.length ? z.os.filter(function (o) { return z.c.indexOf(o.id) >= 0; }).slice(0, 3).map(function (o, i) { return '<i class="jd-dot d' + i + '"></i>'; }).join("") : "";
+      return (d ? '<span class="jc-dots">' + d + "</span>" : "") + e(cocokTxt(p, bsv));
+    }
+    /* langkah 1: pilih jenis order (Order Setup atau Hosting), dipisah dari daftar platform */
+    var bjn = "setup", bsp = "";
+    function jnHtml() {
+      var js = [["setup", "Order Setup", "tools", "Setup server, plugin, role, bot, dan konfigurasi platform."], ["hosting", "Hosting", "hdd-network", JDesc("hosting")]];
+      return js.map(function (x) { return '<button type="button" class="plat" role="option" data-jn="' + x[0] + '" aria-selected="false"><span class="plat-ic"><i class="bi bi-' + x[2] + '"></i></span><span class="plat-tx"><b>' + e(x[1]) + "</b><small>" + e(x[3]) + '</small></span><span class="plat-ck" aria-hidden="true"></span></button>'; }).join("");
+    }
+    function platHtml() {
+      var ps = JK().map(function (k) { return [k, JM(k).nama, JM(k).ic]; });
+      return ps.map(function (x) { return '<button type="button" class="plat" role="option" data-svc="' + e(x[0]) + '" aria-selected="false"><span class="plat-ic"><i class="bi bi-' + e(x[2]) + '"></i></span><span class="plat-tx"><b>' + e(x[1]) + "</b><small>" + e(JDesc(x[0])) + '</small></span><span class="plat-ck" aria-hidden="true"></span></button>'; }).join("");
+    }
+    /* langkah "Info tambahan" (mis. Info server): kolomnya diatur admin per platform */
+    function tpDraw() {
+      var box = $("#tp"), f = $("#f-buka"); if (!box || !f) return;
+      var on = f.kat.value === "Order baru" && TPon(bsv), cfg = on ? TPc(bsv) : null, key = on ? bsv + "|" + JSON.stringify(cfg) : "";
+      box.hidden = !on; if (box.dataset.k === key) return; box.dataset.k = key;
+      if (!on) { box.innerHTML = ""; return; }
+      box.innerHTML = '<div class="tp-h"><b>' + e(cfg.judul || "Jenis server") + ' <em class="req">*</em></b></div><div class="tp-g" role="listbox" aria-label="' + e(cfg.judul || "Jenis server") + '">' + cfg.opts.map(function (o, i) {
+        return '<button type="button" class="tp-o tp-c' + (i % 6) + '" role="option" data-tp="' + e(o.id) + '" aria-selected="' + (o.id === btp) + '"><span class="tp-i"><i class="bi bi-' + e(o.ic || "hdd-network") + '"></i></span><span class="tp-n">' + e(o.nama) + '</span><span class="tp-r" aria-hidden="true"></span></button>';
+      }).join("") + "</div>";
+    }
+    function infDraw() {
+      var sec = $("#inf"), f = $("#f-buka"); if (!sec || !f) return;
+      var ord = f.kat.value === "Order baru", on = ord && JFOn(bsv), key = on ? bsv + "|" + JSON.stringify(JF(bsv)) : "";
+      sec.hidden = !on; if (sec.dataset.k === key) return; sec.dataset.k = key;
+      if (!on) { $("#inf-b").innerHTML = ""; return; }
+      var cfg = JF(bsv);
+      $("#inf-t").innerHTML = e(cfg.judul || "Info tambahan") + (cfg.sub ? "<small>" + e(cfg.sub) + "</small>" : "");
+      $("#inf-b").innerHTML = '<div class="inf-g">' + cfg.fields.map(function (fl) {
+        var v = binfo[fl.id] || "", at = ' data-inf="' + e(fl.id) + '" name="inf_' + e(fl.id) + '" placeholder="' + e(fl.ph || "") + '"', ctl;
+        if (fl.type === "area") ctl = '<textarea class="txa inf-ta"' + at + ' maxlength="400">' + e(v) + "</textarea>";
+        else if (fl.type === "select") ctl = '<select class="inp"' + at + '><option value="">Pilih salah satu</option>' + (fl.opts || []).map(function (o) { return '<option value="' + e(o) + '"' + (o === v ? " selected" : "") + ">" + e(o) + "</option>"; }).join("") + "</select>";
+        else ctl = '<input class="inp"' + at + ' maxlength="200" value="' + e(v) + '"' + (fl.type === "number" ? ' type="number" inputmode="numeric"' : "") + ">";
+        return '<label class="fld inf-f' + (fl.type === "area" ? " wide" : "") + '"><span>' + e(fl.label) + (fl.req ? ' <em class="req">*</em>' : "") + "</span>" + ctl + "</label>";
+      }).join("") + "</div>" + (cfg.note ? '<p class="inf-note"><i class="bi bi-exclamation-triangle"></i><span>' + e(cfg.note) + "</span></p>" : "");
+    }
+    function jdAct(p, on) {
+      if (on && pIt(p)) { var q = pQ(p); return '<div class="jd-qty" role="group" aria-label="Jumlah ' + e(p.nama) + '"><button type="button" class="jd-qb" data-jq="-1" aria-label="Kurangi jumlah"><i class="bi bi-dash-lg"></i></button><span class="jd-qn"><b>' + q + '</b><small>Maks ' + pMx(p) + '</small></span><button type="button" class="jd-qb' + (q >= pMx(p) ? " mx" : "") + '" data-jq="1" aria-label="Tambah jumlah"><i class="bi bi-plus-lg"></i></button></div>'; }
+      return '<button type="button" class="jd-go" id="jd-go" aria-pressed="' + on + '">' + jcBtn(on) + "</button>";
+    }
+    function pkDetail(p) {
+      var fi = (p.fitur || []), ico = bsv === "hosting" ? "hdd-network" : JM(bsv).ic, on = pkList($("#f-buka").paket.value).indexOf(p.nama) >= 0;
+      var cz = TPon(bsv) ? cocokSel(p, bsv) : null, dots = cz && cz.c.length && cz.c.length < cz.os.length ? cz.os.filter(function (o) { return cz.c.indexOf(o.id) >= 0; }).slice(0, 3).map(function (o, i) { return '<i class="jd-dot d' + i + '"></i>'; }).join("") : "";
+      var mt = (cz ? '<div><small>Cocok untuk</small><b class="jd-cz">' + dots + "<span>" + e(cocokTxt(p, bsv)) + "</span></b></div>" : "") + "<div><small>Satuan</small><b>" + e(pIt(p) ? "Per item, maksimal " + pMx(p) : bsv === "hosting" ? "Per bulan" : "Satu paket") + "</b></div>";
+      modal('<div class="mbox jd"><button type="button" class="jd-x" data-x aria-label="Tutup"><i class="bi bi-x-lg"></i></button><div class="mb"><div class="jd-im' + (p.foto ? "" : " ph") + '">' + (p.foto ? '<img src="' + e(p.foto) + '" alt="">' : '<i class="bi bi-' + e(ico) + '"></i>') + '</div><div class="jd-c"><span class="jd-k">' + e(p.kat) + '</span><h3 class="jd-n">' + e(p.nama) + "</h3>" + (p.ringkas ? '<p class="jd-ds">' + e(p.ringkas) + "</p>" : "") + (fi.length ? '<ul class="jd-f">' + fi.map(function (x) { return '<li><i class="bi bi-check2"></i>' + e(x) + "</li>"; }).join("") + "</ul>" : "") + '<div class="jd-mt">' + mt + '</div><div class="jd-bar"><div class="jd-pr"><strong>' + rp(p.harga) + "</strong><small>" + pkUnit(p) + '</small></div><div class="jd-act" id="jd-act">' + jdAct(p, on) + "</div></div>" + (bsv === "hosting" ? "" : '<p class="jd-nt">Harga di sini perkiraan. Harga akhir dari teknisi setelah melihat kebutuhanmu.</p>') + "</div></div></div>", function (m, close) {
+        $("#jd-act", m).addEventListener("click", function (ev) {
+          var t = ev.target.closest("[data-jq],#jd-go"); if (!t) return;
+          var pf = $("#f-buka"), rm = function () { pf.paket.value = pkList(pf.paket.value).filter(function (x) { return x !== p.nama; }).join(PSEP); delete bqt[p.nama]; bukaSync(); };
+          if (t.id === "jd-go") {
+            var b = $('[data-pk="' + String(p.nama).replace(/"/g, '\\"') + '"]', pf);
+            if (b) { if (on) rm(); else b.click(); }
+          } else if (on) {
+            var q = pQ(p) + (Number(t.dataset.jq) || 0);
+            if (q < 1) rm(); else if (q > pMx(p)) toast("Maksimal " + pMx(p) + " untuk " + p.nama); else { bqt[p.nama] = q; bukaSync(); }
+          }
+          on = pkList($("#f-buka").paket.value).indexOf(p.nama) >= 0; $("#jd-act", m).innerHTML = jdAct(p, on);
+        });
+      });
     }
     function ddClose() { $$(".dd-menu").forEach(function (m) { m.hidden = true; if (m.previousElementSibling) m.previousElementSibling.setAttribute("aria-expanded", "false"); }); }
     document.addEventListener("click", function (ev) { if (!ev.target.closest(".dd")) ddClose(); });
@@ -899,41 +1057,88 @@
       ind.style.left = tl; ind.style.width = tw;
     }
     function bkInd(anim) { tabInd($("#p-buka .tkx-tabs"), anim); }
-    function allInd() { if (adm) return; $$("#p-buka .tkx-tabs,#p-tiket .tkx-tabs,#p-tagihan .tkx-tabs,#p-profile .tkx-tabs", root).forEach(function (tb) { tabInd(tb, false); }); }
+    function allInd() { if (adm) return; $$("#p-buka .tkx-tabs,#p-tiket .tkx-tabs,#p-tagihan .tkx-tabs,#p-profile .tkx-tabs,#p-notifikasi .tkx-tabs", root).forEach(function (tb) { tabInd(tb, false); }); }
     window.addEventListener("resize", allInd);
+    /* Daftar kolom wajib yang belum diisi di form order (Info tambahan + Kebutuhan kamu) */
+    function bkMissList(f) {
+      var out = [];
+      if (bsv !== "hosting" && TPon(bsv) && !btp) out.push({ el: $("#tp .tp-o", f), t: "Pilih " + String(TPc(bsv).judul || "jenis server").toLowerCase() });
+      if (JFOn(bsv)) JF(bsv).fields.forEach(function (fl) {
+        if (!fl.req || String(binfo[fl.id] || "").trim()) return;
+        var lb = String(fl.label || "kolom ini").replace(/[?:\s]+$/, ""), t = fl.miss || (fl.id === "hosting" ? "Isi tempat hosting servermu" : "Isi " + lb.charAt(0).toLowerCase() + lb.slice(1));
+        out.push({ el: $('[data-inf="' + String(fl.id).replace(/"/g, '\\"') + '"]', f), t: t });
+      });
+      if (!f.msg.value.trim()) out.push({ el: f.msg, t: "Ceritakan kebutuhanmu" });
+      return out;
+    }
+    /* Tandai kolom merah + "Wajib diisi." + kotak "Lengkapi dulu sebelum mengirim" di ringkasan. Dipanggil ulang tiap isian berubah supaya otomatis hilang kalau sudah diisi. */
+    function bkErr() {
+      var f = $("#f-buka"), box = $("#bsum-miss"); if (!f || !box) return [];
+      $$(".fld-err", f).forEach(function (n) { n.parentNode.removeChild(n); });
+      $$(".has-err", f).forEach(function (n) { n.classList.remove("has-err"); });
+      $$("[aria-invalid]", f).forEach(function (n) { n.removeAttribute("aria-invalid"); });
+      var ms = bshow && f.kat.value === "Order baru" ? bkMissList(f) : [];
+      ms.forEach(function (m) {
+        if (!m.el) return; var fl = m.el.closest(".fld") || m.el.closest("#tp"); if (!fl) return;
+        fl.classList.add("has-err"); m.el.setAttribute("aria-invalid", "true");
+        var s = document.createElement("small"); s.className = "fld-err"; s.textContent = "Wajib diisi."; fl.appendChild(s);
+      });
+      box.hidden = !ms.length;
+      box.innerHTML = ms.length ? '<div class="miss-h"><i class="bi bi-exclamation-triangle"></i><b>Lengkapi dulu sebelum mengirim</b></div><ul>' + ms.map(function (m, i) { return '<li><a href="#" data-miss="' + i + '">' + e(m.t) + "</a></li>"; }).join("") + "</ul>" : "";
+      return ms;
+    }
+    function bkGo(el) {
+      var b = $("#bsum"); if (b) b.classList.remove("bsum-open");
+      if (!el) return; if (el.scrollIntoView) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); }
+    }
     function bukaSync() {
       var f = $("#f-buka"); if (!f) return;
-      var k = f.kat.value, ord = k === "Order baru";
-      $("#ord").hidden = !ord; $("#rq").hidden = ord; f.subj.required = !ord; $("#n3").textContent = ord ? "3" : "2";
+      var k = f.kat.value, ord = k === "Order baru"; f.noValidate = ord;
+      $("#jenis").hidden = !ord; $("#plat").hidden = !ord || bjn === "hosting"; $("#ord").hidden = !ord; $("#rq").hidden = ord; f.subj.required = !ord; $("#subjf").hidden = ord;
       var rows = JR(bsv);
-      if (ord && f.paket.dataset.l !== bsv) { f.paket.value = ""; f.paket.dataset.l = bsv; bcat = "semua"; bpg = 0; pkDraw(rows); }
-      var sl = pkList(f.paket.value), ps = rows.filter(function (x) { return sl.indexOf(x.nama) >= 0; }), p = ps[0], tot = ps.reduce(function (a, x) { return a + x.harga; }, 0), multi = ps.length > 1;
-      $$(".pk", f).forEach(function (b) { b.setAttribute("aria-pressed", sl.indexOf(b.dataset.pk) >= 0); });
-      var ohs = $("#ord h3 small"); if (ohs) ohs.textContent = !bsv ? "Pilih jenis layanan, lalu paket yang paling cocok." : bsv === "hosting" ? "Pilih jenis layanan, lalu paket hosting yang paling cocok." : "Pilih jenis layanan, lalu satu atau beberapa paket sekaligus.";
-      var svn = !bsv ? "Belum dipilih" : bsv === "hosting" ? "Hosting" : JM(bsv).nama;
+      if (ord && f.paket.dataset.l !== bsv) { var rs = bst[bsv]; f.paket.value = rs ? rs.v : ""; bqt = rs ? rs.q : {}; delete bst[bsv]; f.paket.dataset.l = bsv; bcat = "semua"; bpg = 0; bq = ""; binfo = {}; btp = ""; bshow = false; var sq = $("[data-pks]", f); if (sq) sq.value = ""; pkDraw(rows); }
+      tpDraw(); infDraw();
+      var oth = ord ? bkOthers() : [], pw = $("#pk-warn", f), tbd = ord ? bkTbd(rows) : [];
+      if (pw) {
+        var tpw = "";
+        if (tbd.length) { var tpo0 = TPo(bsv).filter(function (x) { return x.id === btp; })[0]; tpw = '<div class="pk-warn" role="alert"><div class="pkw-h"><i class="bi bi-exclamation-triangle"></i><div><b>Ada jasa yang tidak cocok untuk ' + e(tpo0 ? tpo0.nama : "pilihan ini") + '</b><p>Ganti pilihan di atas, atau keluarkan jasa ini dari keranjang: ' + e(tbd.join(", ")) + '.</p></div></div><button type="button" class="btn pkw-b" data-pktb>Keluarkan dari keranjang</button></div>'; }
+        if (oth.length) { var nms = []; oth.forEach(function (k) { pkList(bst[k].v).forEach(function (n) { nms.push(n); }); }); pw.innerHTML = '<div class="pk-warn" role="alert"><div class="pkw-h"><i class="bi bi-exclamation-triangle"></i><div><b>Ada jasa yang tidak cocok untuk ' + e(bsv === "hosting" ? "Hosting" : JM(bsv).nama) + '</b><p>Ganti pilihan di atas, atau keluarkan jasa ini dari keranjang: ' + e(nms.join(", ")) + '.</p></div></div><button type="button" class="btn pkw-b" data-pkout>Keluarkan dari keranjang</button></div>'; pw.innerHTML = tpw + pw.innerHTML; }
+        else pw.innerHTML = tpw;
+      }
+      var sl = pkList(f.paket.value), ps = rows.filter(function (x) { return sl.indexOf(x.nama) >= 0 && tbd.indexOf(x.nama) < 0; }), tb = rows.filter(function (x) { return tbd.indexOf(x.nama) >= 0; }), tpn = (TPo(bsv).filter(function (x) { return x.id === btp; })[0] || {}).nama || "jenis server", tot = ps.reduce(function (a, x) { return a + x.harga * pQ(x); }, 0);
+      var ot = []; oth.forEach(function (k2) { var rs2 = JR(k2); pkList(bst[k2].v).forEach(function (n2) { var x2 = rs2.filter(function (r2) { return r2.nama === n2; })[0]; if (!x2) return; var it2 = k2 !== "hosting" && x2.satuan === "item" && Number(x2.maks) >= 2, q2 = it2 ? Math.max(1, Math.min(Math.min(50, Math.floor(Number(x2.maks))), Math.floor(Number((bst[k2].q || {})[n2])) || 1)) : 1; ot.push({ k: k2, x: x2, q: q2, it: it2 }); }); });
+      $$("[data-pk]", f).forEach(function (b) { var on = sl.indexOf(b.dataset.pk) >= 0, c = b.closest(".jc"); b.setAttribute("aria-pressed", on); b.innerHTML = jcBtn(on); if (c) c.classList.toggle("sel", on); });
+      $$(".jc", f).forEach(function (cd) { var kb = $("[data-pk]", cd), pt = $("[data-pt]", cd); if (!kb || !pt) return; var pr = rows.filter(function (x) { return x.nama === kb.dataset.pk; })[0]; if (pr) pt.textContent = pillTxt(pr); });
+      $$(".jc-qty", f).forEach(function (w) { var pq = rows.filter(function (x) { return x.nama === w.dataset.q; })[0]; if (!pq) return; var q = pQ(pq), qv = $("[data-qv]", w); if (qv) qv.textContent = q; var qp = $('[data-dq="1"]', w); if (qp) qp.classList.toggle("mx", q >= pMx(pq)); });
+      var ohs = $("#ord h3 small"); if (ohs) ohs.textContent = bsv === "hosting" ? "Pilih satu paket hosting yang paling cocok." : "Bisa lebih dari satu. Harga di sini perkiraan.";
+      var lt = $("#last-t"); if (lt) lt.innerHTML = ord ? "Kebutuhan kamu<small>Makin jelas, makin tepat harganya.</small>" : "Ceritakan masalahmu<small>Tulis dengan jelas agar cepat kami bantu.</small>";
+      var ml = $("#msg-l"); if (ml) ml.textContent = ord ? "Jelaskan hasil yang kamu mau" : "Pesan";
+      var n = 0; $$(".bs", f).forEach(function (sc) { if (!sc.hidden) { n++; var ni = $("h3>i", sc); if (ni) ni.textContent = n; } });
       var sh = $("#bsum .bsum-h"), sj = f.subj.value.trim();
-      if (sh) { $("b", sh).textContent = ord ? "Ringkasan" : "Ringkasan bantuan"; $("small", sh).textContent = ord ? "Cek dulu sebelum dikirim" : "Tim NEXORA siap membantu"; $(".bsum-hi i", sh).className = "bi bi-" + (ord ? "receipt-cutoff" : "life-preserver"); }
-      $("#bsum-l").innerHTML = ord ? "<div><dt>Jenis</dt><dd>" + e(k) + "</dd></div><div><dt>Layanan</dt><dd>" + e(svn) + "</dd></div>"
-        : "<div><dt>Jenis</dt><dd>" + e(k) + '</dd></div><div><dt>Topik</dt><dd class="ell' + (sj ? "" : " mut") + '">' + (sj ? e(sj) : "Belum diisi") + '</dd></div>';
-      var bt = $("#bsum-t"); bt.className = "bsum-t" + (ord ? "" : " free");
-      bt.innerHTML = ord
-        ? '<div class="bsum-pk' + (multi ? " multi" : "") + '"><small>' + (multi ? ps.length + " paket dipilih" : p ? e(p.kat) : "Paket") + "</small><b>" + (p ? e(ps.map(function (x) { return x.nama; }).join(", ")) : "Belum dipilih") + '</b></div><div class="bsum-pr"><b>' + (p ? rp(tot) : "-") + "</b>" + (p ? "<small>" + pkUnit() + "</small>" : "") + "</div>"
-        : '<div class="bsum-pk"><b>Konsultasi dengan tim</b></div>';
-      var bn = $("#bsum-n"); bn.textContent = ord ? "Harga final dikonfirmasi tim NEXORA setelah ticket dibalas." : ""; bn.hidden = !ord;
-      f.subj.placeholder = ord ? (ps.length ? "Boleh dikosongkan, otomatis jadi " + pkSubj(ps.map(function (x) { return x.nama; })) : "Boleh dikosongkan, otomatis mengikuti paket yang dipilih") : "Ringkas masalah atau pertanyaanmu";
-      f.msg.placeholder = ord ? "Ceritakan kebutuhanmu: versi Minecraft, jumlah pemain, plugin atau mod yang diinginkan, dll." : "Tulis pesanmu dengan jelas agar cepat kami bantu.";
+      if (sh) { $("b", sh).textContent = ord ? "Jasa yang diminta" : "Ringkasan bantuan"; $("small", sh).textContent = ord ? (ps.length + ot.length + tb.length) + " jasa" + (ot.length + tb.length ? " · " + (ot.length + tb.length) + " tidak cocok" : "") : "Tim NEXORA siap membantu"; }
+      $("#bsum-l").innerHTML = ord ? (ps.length || ot.length || tb.length ? ps.map(function (x) { return '<div class="sj-i">' + sjIm(x.foto, sjIc(bsv)) + '<span class="sj-t"><b>' + e(x.nama) + '</b><span class="sj-pl"><span class="sj-p">' + rp(x.harga * pQ(x)) + '</span>' + (pIt(x) ? " · " + rp(x.harga) + " × " + pQ(x) : "") + '</span></span><button type="button" class="sj-x" data-pkrm="' + e(x.nama) + '" aria-label="Hapus ' + e(x.nama) + '"><i class="bi bi-x-lg"></i></button></div>'; }).join("") + tb.map(function (x) { return '<div class="sj-i bad">' + sjIm(x.foto, sjIc(bsv)) + '<span class="sj-t"><b>' + e(x.nama) + '</b><span class="sj-pl"><span class="sj-p">' + rp(x.harga * pQ(x)) + '</span>' + (pIt(x) ? " · " + rp(x.harga) + " × " + pQ(x) : "") + ' · <span class="sj-bd">' + e(tpn) + ' · tidak cocok</span></span></span><button type="button" class="sj-x" data-pkrm="' + e(x.nama) + '" aria-label="Keluarkan ' + e(x.nama) + '"><i class="bi bi-x-lg"></i></button></div>'; }).join("") + ot.map(function (o) { return '<div class="sj-i bad">' + sjIm(o.x.foto, sjIc(o.k)) + '<span class="sj-t"><b>' + e(o.x.nama) + '</b><span class="sj-pl"><span class="sj-p">' + rp(o.x.harga * o.q) + '</span>' + (o.it ? " · " + rp(o.x.harga) + " × " + o.q : "") + ' · <span class="sj-bd">' + e(o.k === "hosting" ? "Hosting" : JM(o.k).nama) + ' · tidak cocok</span></span></span><button type="button" class="sj-x" data-pkrmo="' + e(o.k) + '" data-pkrmn="' + e(o.x.nama) + '" aria-label="Keluarkan ' + e(o.x.nama) + '"><i class="bi bi-x-lg"></i></button></div>'; }).join("") : '<p class="sj-em">Belum ada jasa dipilih. Tambah dari daftar jasa.</p>')
+        : '<dl class="bsum-dl"><div><dt>Jenis</dt><dd>' + e(k) + '</dd></div><div><dt>Topik</dt><dd class="ell' + (sj ? "" : " mut") + '">' + (sj ? e(sj) : "Belum diisi") + "</dd></div></dl>";
+      var bt = $("#bsum-t"); bt.className = "bsum-t" + (ord ? "" : " free"); var bsEl = $("#bsum"); if (bsEl) { var bOff = ord && !sl.length && !oth.length, bWas = bsEl.classList.contains("bsum-off"); bsEl.classList.toggle("bsum-off", bOff); if (bOff) bsEl.classList.remove("bsum-pop"); else if (bWas) { bsEl.classList.add("bsum-pop"); bsEl.addEventListener("animationend", function bpEnd(ev) { if (ev.target !== bsEl) return; bsEl.classList.remove("bsum-pop"); bsEl.removeEventListener("animationend", bpEnd); }); } if (bOff) bsEl.classList.remove("bsum-open"); }
+      bt.innerHTML = ord ? '<div class="bsum-pk' + (ps.length > 1 ? " multi" : "") + '"><small>Perkiraan</small></div><div class="bsum-pr"><b>' + rp(tot) + "</b>" + (ps.length && bsv === "hosting" ? "<small>/ bulan</small>" : "") + "</div>" : '<div class="bsum-pk"><b>Konsultasi dengan tim</b></div>';
+      var gs = $("#bsum-go span"); if (gs) gs.textContent = ord ? "Kirim permintaan" : "Kirim ticket";
+      var bn = $("#bsum-n"); bn.textContent = ord ? (oth.length + tb.length ? "Keluarkan dulu jasa yang tidak cocok sebelum mengirim." : !sl.length ? "Pilih minimal satu jasa dulu sebelum mengirim." : "Harga final dikonfirmasi tim NEXORA setelah ticket dibalas.") : ""; var go0 = $("#bsum-go"); if (go0 && !f.dataset.busy) go0.disabled = oth.length + tb.length > 0 || (ord && !sl.length); bn.hidden = !ord;
+      f.subj.placeholder = "Ringkas masalah atau pertanyaanmu";
+      f.msg.placeholder = ord ? "Ceritakan hasil yang kamu mau sedetail mungkin, misalnya fitur yang dibutuhkan, jumlah pemain, atau contoh referensi." : "Tulis pesanmu dengan jelas agar cepat kami bantu.";
+      if (bshow) bkErr();
+      drLater();
     }
     function li(a) { return a.map(function (x) { return '<button class="li" data-gt="' + x.id + '"><span><b>' + e(x.subj) + "</b><small>" + e(x.id) + " · " + e(x.tgl) + "</small></span>" + bd(x.st, 1) + "</button>"; }).join("") || '<p class="muted">Belum ada.</p>'; }
     function harga(kind) {
       var H = HG(), j = kind === "jasa", cats = []; if (j && !H.jasa[hs]) hs = Object.keys(H.jasa)[0] || ""; var rows = kind === "hosting" ? H.hosting : (H.jasa[hs] || []);
       rows.forEach(function (p) { if (cats.indexOf(p.kat) < 0) cats.push(p.kat); });
       var cf = hcat[kind] || "semua"; if (cf !== "semua" && cats.indexOf(cf) < 0) cf = "semua"; hcat[kind] = cf;
-      var JKs = Object.keys(H.jasa), head = '<div class="tkhead">' + (j ? '<div class="seg2 jseg jdesk">' + JKs.map(function (k) { return '<button type="button" data-hs="' + k + '" aria-pressed="' + (k === hs) + '"><i class="bi bi-' + e(JM(k).ic) + '"></i>' + e(JM(k).nama) + " <b>" + H.jasa[k].length + "</b></button>"; }).join("") + '<button type="button" class="jnew" data-jadd><i class="bi bi-plus-lg"></i> Jasa baru</button></div>' + jmob(JKs, hs, H) : '<span class="muted">' + rows.length + " paket hosting</span>") + (j && !hs ? "" : '<button class="btn" type="button" data-add><i class="bi bi-plus-circle"></i> Tambah paket</button>') + '</div>' + (j && hs ? '<div class="jbar"><span class="jbar-i"><i class="bi bi-' + e(JM(hs).ic) + '"></i></span><div class="jbar-t"><b>' + e(JM(hs).nama) + '</b><small>' + rows.length + ' paket · tampil sebagai pilihan layanan di tiket order</small></div><button class="btn ghost sm" type="button" data-jedit><i class="bi bi-pencil"></i> Ubah jasa</button><button class="btn ghost sm dn" type="button" data-jdel><i class="bi bi-trash"></i> Hapus jasa</button></div>' : '');
+      var JKs = Object.keys(H.jasa), head = '<div class="tkhead">' + (j ? '<div class="seg2 jseg jdesk">' + JKs.map(function (k) { return '<button type="button" data-hs="' + k + '" aria-pressed="' + (k === hs) + '"><i class="bi bi-' + e(JM(k).ic) + '"></i>' + e(JM(k).nama) + " <b>" + H.jasa[k].length + "</b></button>"; }).join("") + '<button type="button" class="jnew" data-jadd><i class="bi bi-plus-lg"></i> Jasa baru</button></div>' + jmob(JKs, hs, H) : '<span class="muted">' + rows.length + " paket hosting</span>") + (j && !hs ? "" : '<div class="tkh-b">' + (cats.length ? '<button class="btn ghost" type="button" data-kelola><i class="bi bi-tags"></i> Kelola kategori</button>' : "") + '<button class="btn" type="button" data-add><i class="bi bi-plus-circle"></i> Tambah paket</button></div>') + '</div>' + (j && hs ? '<div class="jbar"><span class="jbar-i"><i class="bi bi-' + e(JM(hs).ic) + '"></i></span><div class="jbar-t"><b>' + e(JM(hs).nama) + '</b><small>' + rows.length + ' paket · tampil sebagai pilihan layanan di tiket order</small></div><button class="btn ghost sm" type="button" data-jedit><i class="bi bi-pencil"></i> Ubah jasa</button><button class="btn ghost sm dn" type="button" data-jdel><i class="bi bi-trash"></i> Hapus jasa</button></div>' : '');
       var chips = cats.length > 1 ? '<div class="chips mini pk-chips">' + ["semua"].concat(cats).map(function (c) { var n = c === "semua" ? rows.length : rows.filter(function (p) { return p.kat === c; }).length; return '<button class="chip" type="button" data-hc="' + e(c) + '" aria-pressed="' + (c === cf) + '">' + (c === "semua" ? "Semua" : e(c)) + " <b>" + n + "</b></button>"; }).join("") + "</div>" : "";
       var card = function (p, i) {
         var f = p.fitur || [];
-        return '<article class="pkc"><div class="pkc-t">' + (j ? '<span class="thumb">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<i class="bi bi-image"></i>') + "</span>" : "") + '<div class="pkc-n"><b>' + e(p.nama) + '</b><span class="pkc-k">' + e(p.kat) + '</span></div><div class="pkc-p"><strong>' + rp(p.harga) + "</strong><small>" + (j ? "sekali bayar" : "per bulan") + "</small></div></div>" +
-          (p.ringkas ? '<p class="pkc-d">' + e(p.ringkas) + "</p>" : "") +
+        return '<article class="pkc"><div class="pkc-t">' + (j ? '<span class="thumb">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : '<i class="bi bi-image"></i>') + "</span>" : "") + '<div class="pkc-n"><b>' + e(p.nama) + '</b><span class="pkc-k">' + e(p.kat) + '</span></div><div class="pkc-p"><strong>' + rp(p.harga) + "</strong><small>" + (j ? (p.satuan === "item" ? "/ item · maks " + p.maks : "/ paket") : "/ bulan") + "</small></div></div>" +
+          (p.ringkas ? '<p class="pkc-d">' + e(p.ringkas) + "</p>" : "") + (j && TPon(hs) && cocokLim(p, hs) ? '<p class="pkc-c"><i class="bi bi-funnel"></i> Cocok untuk: ' + e(cocokTxt(p, hs)) + "</p>" : "") +
           '<ul class="pkc-f">' + f.slice(0, 3).map(function (x) { return '<li><i class="bi bi-check2"></i>' + e(x) + "</li>"; }).join("") + (f.length > 3 ? '<li class="more">+' + (f.length - 3) + " fitur lainnya</li>" : "") + (f.length ? "" : '<li class="more">Belum ada isi paket</li>') + "</ul>" +
           '<div class="pkc-a"><button class="btn ghost sm" type="button" data-edit="' + i + '"><i class="bi bi-pencil"></i> Edit</button><button class="btn ghost sm dn" type="button" data-del="' + i + '"><i class="bi bi-trash"></i> Hapus</button></div></article>';
       };
@@ -943,33 +1148,117 @@
       }).join("") || (j && !hs ? '<div class="dcard empty"><i class="bi bi-tags"></i><b>Belum ada jasa</b><p class="muted">Klik Jasa baru untuk membuat jasa pertama, misalnya Setup Minecraft.</p></div>' : '<div class="dcard empty"><i class="bi bi-tags"></i><b>Belum ada paket</b><p class="muted">Klik Tambah paket untuk membuat paket pertama.</p></div>');
       $("#p-" + kind).innerHTML = head + chips + body;
     }
+    /* kelola kategori: ganti nama, semua paket di kategori itu ikut berubah. Kategori hilang sendiri kalau tidak ada paketnya. */
+    function katKelola(kind) {
+      var H = HG(), rows = kind === "hosting" ? H.hosting : (H.jasa[hs] || []), cs = [];
+      rows.forEach(function (p) { if (cs.indexOf(p.kat) < 0) cs.push(p.kat); }); if (!cs.length) return;
+      modal('<form class="mbox sm pk" id="f-kat"><div class="mh"><div><b>Kelola kategori</b><small class="muted pk-sub">' + e(kind === "hosting" ? "Hosting" : JM(hs).nama) + '</small></div><button type="button" class="ib" data-x aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="mb"><div class="kt-l">' + cs.map(function (c) { var n = rows.filter(function (p) { return p.kat === c; }).length; return '<label class="kt-r"><input class="inp" data-ko="' + e(c) + '" maxlength="30" required value="' + e(c) + '"><small>' + n + ' paket</small><button type="button" class="ib dn" data-kdel="' + e(c) + '" aria-label="Hapus kategori ' + e(c) + '"><i class="bi bi-trash3"></i></button></label>'; }).join("") + '</div><p class="err" id="kt-e" hidden></p><small class="hint">Ganti nama di sini, semua paket di kategori itu ikut berubah. Klik ikon tempat sampah untuk menghapus kategori. Kamu bisa memindahkan paketnya ke kategori lain atau ikut menghapusnya.</small></div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn" type="submit"><i class="bi bi-check2"></i> Simpan</button></div></form>', function (m, close) {
+        m.addEventListener("click", function (ev) { var b = ev.target.closest("[data-kdel]"); if (!b) return; ev.preventDefault(); var nm = b.dataset.kdel; close(); katHapus(kind, nm); });
+        $("#f-kat", m).addEventListener("submit", function (ev) {
+          ev.preventDefault(); var map = {}, er = $("#kt-e", m), bad = "", canon = {};
+          $$("[data-ko]", m).forEach(function (x) { var nw = x.value.trim().replace(/\s+/g, " "); if (!nw) bad = "Nama kategori tidak boleh kosong."; else if (nw.toLowerCase() === "semua") bad = "Nama Semua sudah dipakai untuk filter. Pakai nama lain."; map[x.dataset.ko] = nw; });
+          if (bad) { er.textContent = bad; er.hidden = false; return; }
+          Object.keys(map).forEach(function (o) { var k = map[o].toLowerCase(); if (!canon[k]) canon[k] = map[o]; map[o] = canon[k]; });
+          var H2 = HG(), r = kind === "hosting" ? H2.hosting : H2.jasa[hs]; if (!r) return close();
+          var ch = 0; r.forEach(function (pp) { if (map[pp.kat] !== undefined && map[pp.kat] !== pp.kat) { pp.kat = map[pp.kat]; ch++; } });
+          if (!ch) return close();
+          sv("nx-harga", H2); close(); toast("Kategori diperbarui" + DEMOTXT); draw();
+        });
+      });
+    }
+    /* hapus kategori: paketnya dipindah ke kategori lain, atau ikut dihapus */
+    function katHapus(kind, name) {
+      var H = HG(), rows = kind === "hosting" ? H.hosting : (H.jasa[hs] || []), cs = [];
+      rows.forEach(function (p) { if (cs.indexOf(p.kat) < 0) cs.push(p.kat); });
+      var n = rows.filter(function (p) { return p.kat === name; }).length, oth = cs.filter(function (c) { return c !== name; });
+      var body = '<p class="muted">Kategori <b>' + e(name) + '</b> punya ' + n + ' paket.</p>' + (oth.length
+        ? '<div class="kd-l"><label class="kd-o"><input type="radio" name="kmode" value="pindah" checked><span><b>Pindahkan paket ke kategori lain</b><select class="inp kd-s" name="kto">' + oth.map(function (c) { return '<option value="' + e(c) + '">' + e(c) + '</option>'; }).join("") + '</select></span></label><label class="kd-o"><input type="radio" name="kmode" value="hapus"><span><b>Hapus juga ' + n + ' paketnya</b><small>Paket yang sudah dihapus tidak bisa dikembalikan.</small></span></label></div>'
+        : '<p class="muted">Ini satu-satunya kategori, jadi ' + n + ' paket di dalamnya ikut terhapus. Kalau cuma mau ganti nama, pakai Kelola kategori.</p>');
+      modal('<div class="mbox sm"><div class="mh"><b>Hapus kategori?</b></div><div class="mb">' + body + '</div><div class="mf"><button class="btn ghost" type="button" data-x>Batal</button><button class="btn dng" type="button" data-ok>Hapus kategori</button></div></div>', function (m, close) {
+        $("[data-ok]", m).addEventListener("click", function () {
+          var H2 = HG(), r = kind === "hosting" ? H2.hosting : H2.jasa[hs]; if (!r) return close();
+          var rb = $('[name="kmode"]:checked', m), mode = oth.length && rb ? rb.value : "hapus", to = $('[name="kto"]', m);
+          if (mode === "pindah" && to && to.value) { r.forEach(function (pp) { if (pp.kat === name) pp.kat = to.value; }); }
+          else { for (var i = r.length - 1; i >= 0; i--) if (r[i].kat === name) r.splice(i, 1); }
+          sv("nx-harga", H2); close(); toast(mode === "pindah" ? "Kategori dihapus, paket dipindahkan" : "Kategori dan paketnya dihapus"); draw();
+        });
+      });
+    }
     function formPaket(kind, idx) {
       var H = HG(), rows = JR(kind === "hosting" ? "hosting" : hs), p = idx == null ? {} : rows[idx], j = kind === "jasa";
       var cats = []; rows.forEach(function (x) { if (cats.indexOf(x.kat) < 0) cats.push(x.kat); }); foto = p.foto || "";
+      var stv = j && p.satuan === "item" ? "item" : "paket", mk0 = stv === "item" && p.maks ? p.maks : "";
+      var stH = j ? '<div class="fld" id="st-w"><span>Satuan harga</span><div class="seg2 full" role="group" aria-label="Satuan harga"><button type="button" data-st="paket" aria-pressed="' + (stv === "paket") + '">Per paket</button><button type="button" data-st="item" aria-pressed="' + (stv === "item") + '">Per item</button></div><small class="hint" id="st-h"></small></div><label class="fld" id="mk-w"' + (stv === "item" ? "" : " hidden") + '><span>Maksimal jumlah <em class="req">*</em></span><input class="inp" name="maks" type="number" inputmode="numeric" min="2" max="50" value="' + e(mk0) + '" placeholder="Contoh: 5"><small class="hint">Jumlah terbanyak yang bisa dibeli customer dalam satu order, antara 2 sampai 50.</small><p class="err" id="mk-e" hidden></p></label>' : "";
       var fr = function (v) { return '<div class="frow"><span class="fgrip"><i class="bi bi-check2"></i></span><input class="inp" maxlength="80" value="' + e(v || "") + '" placeholder="Contoh: RAM 2 GB"><button type="button" class="ib dn" data-fx aria-label="Hapus baris"><i class="bi bi-x-lg"></i></button></div>'; };
       var f0 = p.fitur || [], sp = j ? {} : { cpu: (f0[0] || "").replace(/^CPU\s*/i, ""), ram: (f0[1] || "").replace(/^RAM\s*/i, ""), sto: (f0[2] || "").replace(/^Storage\s*/i, "") }, ex = j ? f0 : f0.slice(3);
       var feats = (ex.length ? ex : [""]).map(fr).join("");
       var ringkasH = '<label class="fld"><span>Deskripsi singkat</span><input class="inp" name="ringkas" maxlength="90" value="' + e(p.ringkas) + '" placeholder="Satu kalimat yang menjelaskan paket ini"></label>';
       var spec = function (nm, ic, lb, v, ph) { return '<label class="fld sp-f"><span><i class="bi bi-' + ic + '"></i>' + lb + ' <em class="req">*</em></span><input class="inp" name="' + nm + '" required maxlength="20" value="' + e(v) + '" placeholder="' + ph + '"></label>'; };
+      var tpCfg0 = j ? TPc(hs) : null, tpOrig = tpCfg0 ? (tpCfg0.opts || []) : [], tpL = tpOrig.filter(function (x) { return !x.gabung; }).map(function (x) { return { id: x.id, nama: x.nama, ic: x.ic || "" }; }), tpC = (p.cocok || []).slice(), ccN = 0;
+      var cocokH = j ? '<div class="fld" id="cocok-w"></div>' : "";
       modal('<form class="mbox pk" id="f-pkt"><div class="mh"><div><b>' + (idx == null ? "Tambah paket" : "Edit paket") + "</b>" + (idx == null ? "" : '<small class="muted pk-sub">' + e(p.nama) + "</small>") + '</div><button type="button" class="ib" data-x aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="mb">' +
         '<div class="pk-s"><h4><i>1</i>Info paket</h4><label class="fld"><span>Nama paket <em class="req">*</em></span><input class="inp" name="nama" required maxlength="40" value="' + e(p.nama) + '" placeholder="Contoh: Pulse"></label>' +
-        '<div class="fld"><span>Kategori <em class="req">*</em></span><input class="inp" name="kat" required maxlength="30" value="' + e(p.kat) + '" placeholder="Pilih di bawah atau ketik kategori baru">' + (cats.length ? '<div class="catpick">' + cats.map(function (c) { return '<button type="button" class="cat-chip" data-cc="' + e(c) + '" aria-pressed="' + (c === p.kat) + '">' + e(c) + "</button>"; }).join("") + "</div>" : "") + "</div>" +
-        (j ? ringkasH : "") + '<label class="fld chk-r"><input type="checkbox" name="populer"' + (p.populer ? " checked" : "") + '><span><b>Tandai sebagai Populer</b><small>Kartu paket diberi lencana dan disorot di halaman harga.</small></span></label></div>' +
-        '<div class="pk-s"><h4><i>2</i>Harga</h4><label class="fld"><span>Harga (Rp) <em class="req">*</em></span><div class="money"><span>Rp</span><input class="inp" name="harga" type="number" inputmode="numeric" min="0" required value="' + (p.harga == null ? "" : p.harga) + '" placeholder="0"></div><small class="hint" id="hg-v">' + (p.harga == null ? "Tulis angka tanpa titik." : rp(p.harga) + (j ? " · sekali bayar" : " · per bulan")) + "</small></label></div>" +
+        '<div class="fld" id="kat-w"><span>Kategori <em class="req">*</em></span><input type="hidden" name="kat" value="' + e(p.kat || "") + '"><div class="catpick" id="kat-l"></div><div class="cck-add" id="kat-add" hidden><input class="inp" id="kat-new" maxlength="30" placeholder="Nama kategori baru, misalnya Domain" autocomplete="off"><button type="button" class="btn ghost sm" data-katok><i class="bi bi-plus-lg"></i> Tambah</button></div><p class="err" id="kat-e" hidden></p><small class="hint">Satu paket masuk satu kategori. Pilih yang sudah ada atau tambah kategori baru.</small></div>' +
+        (j ? ringkasH : "") + cocokH + '<label class="fld chk-r"><input type="checkbox" name="populer"' + (p.populer ? " checked" : "") + '><span><b>Tandai sebagai Populer</b><small>Kartu paket diberi lencana dan disorot di halaman harga.</small></span></label></div>' +
+        '<div class="pk-s"><h4><i>2</i>Harga</h4><label class="fld"><span>Harga (Rp) <em class="req">*</em></span><div class="money"><span>Rp</span><input class="inp" name="harga" type="number" inputmode="numeric" min="0" required value="' + (p.harga == null ? "" : p.harga) + '" placeholder="0"></div><small class="hint" id="hg-v">' + (p.harga == null ? "Tulis angka tanpa titik." : rp(p.harga) + (j ? (stv === "item" ? " · per item" : " · per paket") : " · per bulan")) + "</small></label>" + stH + "</div>" +
         (j ? '<div class="pk-s"><h4><i>3</i>Isi paket</h4><small class="hint">Satu fitur per baris. Tekan Enter untuk menambah baris baru.</small><div class="flist" id="fr-list">' + feats + '</div><button type="button" class="btn ghost sm" id="fr-add"><i class="bi bi-plus-lg"></i> Tambah baris</button></div>' :
           '<div class="pk-s"><h4><i>3</i>Spesifikasi utama</h4><small class="hint">Tampil sebagai 3 ikon di kartu paket (CPU, RAM, Storage). Wajib diisi.</small><div class="sp-g">' + spec("cpu", "cpu", "CPU", sp.cpu, "100%") + spec("ram", "memory", "RAM", sp.ram, "2 GB") + spec("sto", "device-hdd", "Storage", sp.sto, "8 GB") + '</div></div>' +
           '<div class="pk-s"><h4><i>4</i>Deskripsi paket</h4>' + ringkasH + '<div class="fld"><span>Fitur tambahan</span><small class="hint">Satu fitur per baris, contoh: 1 MySQL Database. Tekan Enter untuk menambah baris.</small><div class="flist" id="fr-list">' + feats + '</div><button type="button" class="btn ghost sm" id="fr-add"><i class="bi bi-plus-lg"></i> Tambah baris</button></div></div>') +
         (j ? '<div class="pk-s"><h4><i>4</i>Foto</h4><div class="upl"><input class="upl-in" type="file" accept="image/*" id="pf"><label class="upl-box" for="pf"><span class="upl-pv" id="fp">' + (foto ? '<img src="' + foto + '" alt="">' : '<i class="bi bi-image"></i>') + '</span><span class="upl-t"><b>Foto paket</b><small id="pf-name">' + (foto ? "Foto aktif. Klik atau seret gambar baru." : PF_TXT) + '</small></span><span class="btn sm upl-btn"><i class="bi bi-cloud-arrow-up"></i> Pilih foto</span></label><button type="button" class="btn ghost sm" id="pf-x"><i class="bi bi-trash3"></i> Hapus foto</button></div></div>' : "") +
         '</div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn" type="submit"><i class="bi bi-check2"></i> Simpan paket</button></div></form>', function (m, close) {
+        function ccSync() { var w = $("#cocok-w", m); if (w && $$(".cocok", w).length) tpC = $$(".cocok input:checked", w).map(function (x) { return x.value; }); }
+        function ccDraw() {
+          var w = $("#cocok-w", m); if (!w) return; var jd = String(tpCfg0.judul || "Jenis server");
+          w.innerHTML = "<span>Cocok untuk " + e(jd.toLowerCase()) + (tpL.length ? ' <em class="req">*</em>' : "") + "</span>" +
+            (tpL.length ? '<div class="cocok">' + tpL.map(function (o) { return '<span class="cck"><label><input type="checkbox" value="' + e(o.id) + '"' + (tpC.indexOf(o.id) >= 0 ? " checked" : "") + "><span>" + e(o.nama) + '</span></label><button type="button" class="cck-x" data-ccx="' + e(o.id) + '" aria-label="Hapus pilihan ' + e(o.nama) + '"><i class="bi bi-x-lg"></i></button></span>'; }).join("") + "</div>" : '<p class="muted cck-em">Belum ada pilihan untuk jasa ini. Tambahkan di bawah kalau paket perlu dibedakan, misalnya per versi atau per tipe.</p>') +
+            '<div class="cck-add"><input class="inp" id="cc-new" maxlength="40" placeholder="Tambah pilihan baru, misalnya Minecraft Java" autocomplete="off"><button type="button" class="btn ghost sm" data-cca><i class="bi bi-plus-lg"></i> Tambah</button></div><p class="err" id="cc-e" hidden></p><small class="hint">' + (tpL.length ? '<button type="button" class="btn ghost sm" data-ccall><i class="bi bi-check2-all"></i> Pilih semua</button> ' : '') + 'Wajib dipilih minimal satu. Centang semua kalau paket ini cocok untuk semua. Kalau tidak ada yang dicentang, paket tidak akan tampil untuk server mana pun. Menambah atau menghapus pilihan berlaku untuk semua paket di jasa ini setelah kamu menyimpan.</small>';
+        }
+        function ccAdd() {
+          var inp = $("#cc-new", m), er = $("#cc-e", m); if (!inp) return; var nm = inp.value.trim(); ccSync();
+          var bad = !nm ? "Tulis nama pilihannya dulu." : tpOrig.concat(tpL).some(function (x) { return String(x.nama).toLowerCase() === nm.toLowerCase(); }) ? "Pilihan itu sudah ada." : tpOrig.filter(function (x) { return x.gabung; }).length + tpL.length >= 6 ? "Maksimal 6 pilihan." : "";
+          if (bad) { er.textContent = bad; er.hidden = false; return; }
+          var id = "o" + Date.now().toString(36) + (ccN++); tpL.push({ id: id, nama: nm, ic: "" }); tpC.push(id); ccDraw(); var ni = $("#cc-new", m); if (ni) ni.focus();
+        }
+        ccDraw();
+        m.addEventListener("click", function (ev) {
+          var t = ev.target.closest("[data-cca],[data-ccx],[data-ccall]"); if (!t) return;
+          if (t.hasAttribute("data-cca")) return ccAdd();
+          if (t.hasAttribute("data-ccall")) { ccSync(); tpC = tpL.map(function (x) { return x.id; }); return ccDraw(); }
+          ccSync(); var id = t.dataset.ccx; tpL = tpL.filter(function (x) { return x.id !== id; }); tpC = tpC.filter(function (x) { return x !== id; }); ccDraw();
+        });
+        m.addEventListener("change", function (ev) { if (ev.target.closest && ev.target.closest(".cocok")) { var ce = $("#cc-e", m); if (ce) ce.hidden = true; } });
+        m.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "cc-new") { ev.preventDefault(); ccAdd(); } });
         var fl = $("#fr-list", m), kin = $('[name="kat"]', m), hin = $('[name="harga"]', m);
         function addRow(v, focus) { var d = document.createElement("div"); d.innerHTML = fr(v); var r = d.firstChild; fl.appendChild(r); if (focus) $("input", r).focus(); }
         $("#fr-add", m).addEventListener("click", function () { addRow("", true); });
         fl.addEventListener("click", function (ev) { var x = ev.target.closest("[data-fx]"); if (!x) return; var r = x.closest(".frow"); if ($$(".frow", fl).length > 1) r.remove(); else $("input", r).value = ""; });
         fl.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.matches("input")) { ev.preventDefault(); addRow("", true); } });
-        function syncCat() { $$(".cat-chip", m).forEach(function (c) { c.setAttribute("aria-pressed", c.dataset.cc === kin.value.trim()); }); }
-        $$(".cat-chip", m).forEach(function (c) { c.addEventListener("click", function () { kin.value = c.dataset.cc; syncCat(); }); });
-        kin.addEventListener("input", syncCat);
-        hin.addEventListener("input", function () { $("#hg-v", m).textContent = hin.value !== "" ? rp(hin.value) + (j ? " · sekali bayar" : " · per bulan") : "Tulis angka tanpa titik."; });
+        var kcats = cats.slice(), kl = $("#kat-l", m), kadd = $("#kat-add", m), kni = $("#kat-new", m), ker = $("#kat-e", m);
+        if (kin.value && kcats.indexOf(kin.value) < 0) kcats.push(kin.value);
+        function katDraw() {
+          kl.innerHTML = kcats.map(function (c) { return '<button type="button" class="cat-chip" data-cc="' + e(c) + '" aria-pressed="' + (c === kin.value) + '">' + e(c) + "</button>"; }).join("") + '<button type="button" class="cat-chip cat-new" data-katadd><i class="bi bi-plus-lg"></i> Tambah kategori</button>';
+        }
+        function katAdd() {
+          var nm = kni.value.trim().replace(/\s+/g, " "); ker.hidden = true;
+          if (!nm) { ker.textContent = "Tulis nama kategorinya dulu."; ker.hidden = false; return; }
+          if (nm.toLowerCase() === "semua") { ker.textContent = "Nama Semua sudah dipakai untuk filter. Pakai nama lain."; ker.hidden = false; return; }
+          var ex = kcats.filter(function (x) { return x.toLowerCase() === nm.toLowerCase(); })[0];
+          if (ex) nm = ex; else kcats.push(nm);
+          kin.value = nm; kni.value = ""; kadd.hidden = kcats.length > 0 ? true : false; katDraw();
+        }
+        katDraw(); if (!kcats.length) kadd.hidden = false;
+        m.addEventListener("click", function (ev) {
+          var t = ev.target.closest("[data-cc],[data-katadd],[data-katok]"); if (!t) return;
+          if (t.hasAttribute("data-katok")) return katAdd();
+          if (t.hasAttribute("data-katadd")) { kadd.hidden = false; kni.focus(); return; }
+          kin.value = t.dataset.cc; ker.hidden = true; katDraw();
+        });
+        m.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "kat-new") { ev.preventDefault(); katAdd(); } });
+        function hgTxt() { $("#hg-v", m).textContent = hin.value !== "" ? rp(hin.value) + (j ? (stv === "item" ? " · per item" : " · per paket") : " · per bulan") : "Tulis angka tanpa titik."; }
+        hin.addEventListener("input", hgTxt);
+        function stSync() { if (!j) return; $$("[data-st]", m).forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.st === stv); }); $("#mk-w", m).hidden = stv !== "item"; $("#st-h", m).textContent = stv === "item" ? "Customer bisa menambah jumlah produk ini sampai batas maksimal." : "Customer hanya bisa memilih produk ini satu kali per order."; if (hin.value !== "") hgTxt(); }
+        stSync();
+        m.addEventListener("click", function (ev) { var sb = ev.target.closest("[data-st]"); if (!sb) return; stv = sb.dataset.st; stSync(); });
         var pf = $("#pf", m); if (pf) {
           var setF = function (file) { if (!file || file.type.indexOf("image/") !== 0) return toast("File harus berupa gambar"); shrink(file, 640, "image/jpeg", function (d) { foto = d; $("#fp", m).innerHTML = '<img src="' + d + '" alt="">'; $("#pf-name", m).textContent = file.name + " · " + Math.max(1, Math.round(file.size / 1024)) + " KB"; }); };
           pf.addEventListener("change", function () { if (pf.files[0]) setF(pf.files[0]); pf.value = ""; });
@@ -982,9 +1271,22 @@
         $("#f-pkt", m).addEventListener("submit", function (ev) {
           ev.preventDefault(); var f = ev.target, it = { nama: f.nama.value.trim(), kat: f.kat.value.trim(), harga: Number(f.harga.value), ringkas: f.ringkas.value.trim(), populer: !!f.populer.checked, fitur: $$(".frow input", fl).map(function (x) { return x.value.trim(); }).filter(Boolean) };
           if (idx != null && p && p._id) it._id = p._id;
+          if (j) { it.satuan = stv; if (stv === "item") { var mkv = Number(f.maks.value), mke = $("#mk-e", m); if (!(Number.isInteger(mkv) && mkv >= 2 && mkv <= 50)) { mke.textContent = "Isi maksimal jumlah dengan angka 2 sampai 50."; mke.hidden = false; f.maks.focus(); return; } it.maks = mkv; } else it.maks = 1; }
+          if (!it.kat) { ker.textContent = "Pilih kategori dulu atau tambah kategori baru."; ker.hidden = false; kadd.hidden = false; var kw = $("#kat-w", m); if (kw && kw.scrollIntoView) kw.scrollIntoView({ block: "center", behavior: "smooth" }); toast("Pilih kategori dulu"); return; }
+          if (j) { ccSync(); it.cocok = tpC.filter(function (id) { return tpL.some(function (x) { return x.id === id; }); }); if (tpL.length && !it.cocok.length) { var ce = $("#cc-e", m); if (ce) { ce.textContent = "Pilih minimal satu jenis server (atau centang semua) sebelum menyimpan."; ce.hidden = false; var cw = $("#cocok-w", m); if (cw && cw.scrollIntoView) cw.scrollIntoView({ block: "center", behavior: "smooth" }); } toast("Pilih dulu server yang cocok untuk paket ini"); return; } }
+          if (j && it.cocok && it.cocok.length && window.NX && NX.live && NX._hasCocok === false) setTimeout(function () { toast("Cocok untuk belum bisa disimpan permanen. Jalankan SQL 023 di Supabase dulu."); }, 900);
           if (!j) it.fitur = ["CPU " + f.cpu.value.trim(), "RAM " + f.ram.value.trim(), "Storage " + f.sto.value.trim()].concat(it.fitur);
           if (j && foto) it.foto = foto;
           var H2 = HG(), r = kind === "hosting" ? H2.hosting : H2.jasa[hs]; if (!r) return close(); if (idx == null) r.push(it); else r[idx] = it;
+          if (j && JSON.stringify(tpL.map(function (x) { return x.id + "|" + x.nama; })) !== JSON.stringify(tpOrig.filter(function (x) { return !x.gabung; }).map(function (x) { return x.id + "|" + x.nama; }))) {
+            var res = [], ins = false, nw = tpL.filter(function (x) { return !tpOrig.some(function (o) { return o.id === x.id; }); });
+            tpOrig.forEach(function (o) { if (o.gabung && !ins) { nw.forEach(function (x) { res.push(x.ic ? x : { id: x.id, nama: x.nama }); }); ins = true; } if (o.gabung || tpL.some(function (x) { return x.id === o.id; })) res.push(o); });
+            if (!ins) nw.forEach(function (x) { res.push({ id: x.id, nama: x.nama }); });
+            var hasN = res.some(function (x) { return !x.gabung; }), tids = tpL.map(function (x) { return x.id; });
+            H2.meta[hs] = Object.assign({}, H2.meta[hs] || JM(hs), { tipe: { on: hasN, judul: tpCfg0.judul || "Jenis server", opts: hasN ? res : [] } });
+            (H2.jasa[hs] || []).forEach(function (pp) { if (pp.cocok && pp.cocok.length) pp.cocok = pp.cocok.filter(function (id) { return tids.indexOf(id) >= 0; }); });
+            if (window.NX && NX.live && NX._hasOpsi === false) setTimeout(function () { toast("Pilihan Jenis server belum bisa disimpan permanen. Jalankan SQL 022 di Supabase dulu."); }, 900);
+          }
           sv("nx-harga", H2); close(); toast("Paket tersimpan" + DEMOTXT); draw();
         });
       });
@@ -992,7 +1294,59 @@
     var JIC = ["box2", "discord", "controller", "code-slash", "palette", "camera-video", "globe2", "bag", "music-note-beamed", "robot", "brush", "tools"];
     function jasaForm(key) {
       var H = HG(), cur = key ? JM(key) : { nama: "", ic: "tag" }, ic = key ? cur.ic : JIC[0];
-      modal('<form class="mbox sm pk" id="f-jasa"><div class="mh"><b>' + (key ? "Ubah jasa" : "Tambah jasa baru") + '</b><button type="button" class="ib" data-x aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="mb"><label class="fld"><span>Nama jasa <em class="req">*</em></span><input class="inp" name="nama" required maxlength="40" value="' + e(cur.nama) + '" placeholder="Contoh: Setup Server Roblox"></label><div class="fld"><span>Icon Bootstrap</span><div class="jic-in"><span class="jic-pv" id="j-pv"><i class="bi bi-' + e(ic) + '"></i></span><input class="inp" name="ic" id="j-icn" maxlength="40" value="' + e(ic) + '" placeholder="Contoh: controller" autocomplete="off" spellcheck="false"></div><small class="hint">Ketik nama icon dari <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">icons.getbootstrap.com</a> (tanpa "bi-"), misalnya <b>rocket-takeoff</b>. Atau pilih cepat:</small><div class="jic-q" id="j-ic">' + JIC.map(function (x) { return '<button type="button" class="jq" data-v="' + x + '" aria-label="' + x + '" title="' + x + '" aria-pressed="' + (x === ic) + '"><i class="bi bi-' + x + '"></i></button>'; }).join("") + '</div></div</div></div><small class="hint">Nama ini tampil sebagai pilihan layanan saat customer membuka ticket order.</small><p class="err" id="j-e" hidden></p></div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn" type="submit"><i class="bi bi-check2"></i> Simpan</button></div></form>', function (m, close) {
+      var cfg0 = key ? JF(key) : { on: false, judul: "", sub: "", note: "", fields: [] }, jfN = 0;
+      var tc0 = key ? TPc(key) : { on: false, judul: "Jenis server", opts: [] }, tfN = 0;
+      var tp = { on: !!tc0.on, judul: tc0.judul || "Jenis server", opts: (tc0.opts || []).map(function (x) { return { id: x.id, nama: x.nama || "", ic: x.ic || "", gabung: !!x.gabung }; }) };
+      var info = { on: !!cfg0.on, judul: cfg0.judul || "", sub: cfg0.sub || "", note: cfg0.note || "", fields: (cfg0.fields || []).map(function (x) { return { id: x.id, label: x.label || "", type: x.type || "text", ph: x.ph || "", req: !!x.req, opts: (x.opts || []).slice() }; }) };
+      modal('<form class="mbox pk jfm" id="f-jasa"><div class="mh"><b>' + (key ? "Ubah jasa" : "Tambah jasa baru") + '</b><button type="button" class="ib" data-x aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="mb"><label class="fld"><span>Nama jasa <em class="req">*</em></span><input class="inp" name="nama" required maxlength="40" value="' + e(cur.nama) + '" placeholder="Contoh: Setup Server Roblox"></label><div class="fld"><span>Icon Bootstrap</span><div class="jic-in"><span class="jic-pv" id="j-pv"><i class="bi bi-' + e(ic) + '"></i></span><input class="inp" name="ic" id="j-icn" maxlength="40" value="' + e(ic) + '" placeholder="Contoh: controller" autocomplete="off" spellcheck="false"></div><small class="hint">Ketik nama icon dari <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">icons.getbootstrap.com</a> (tanpa "bi-"), misalnya <b>rocket-takeoff</b>. Atau pilih cepat:</small><div class="jic-q" id="j-ic">' + JIC.map(function (x) { return '<button type="button" class="jq" data-v="' + x + '" aria-label="' + x + '" title="' + x + '" aria-pressed="' + (x === ic) + '"><i class="bi bi-' + x + '"></i></button>'; }).join("") + '</div></div</div></div><label class="fld"><span>Deskripsi singkat</span><input class="inp" name="desc" maxlength="90" value="' + e(cur.desc || "") + '" placeholder="' + e((key && JDS[key]) || "Contoh: Setup server, plugin, dan konfigurasi game.") + '"><small class="hint">Tampil di kartu Platform saat customer membuka order.</small></label><div class="jf" id="tf"><div class="jf-h"><div><b>Jenis server</b><small>Pilihan lanjutan di bawah Platform, misalnya Java atau Bedrock. Customer boleh melewatinya. Jasa disaring lewat Cocok untuk di tiap paket.</small></div><button type="button" class="swt" role="switch" id="tf-on" aria-checked="false" aria-label="Aktifkan jenis server"></button></div><div class="jf-b" id="tf-b"></div></div><div class="jf" id="jf"><div class="jf-h"><div><b>Info tambahan</b><small>Langkah isian data di form order, misalnya Info server. Matikan kalau tidak diperlukan.</small></div><button type="button" class="swt" role="switch" id="jf-on" aria-checked="false" aria-label="Aktifkan info tambahan"></button></div><div class="jf-b" id="jf-b"></div></div><small class="hint">Nama ini tampil sebagai pilihan platform saat customer membuka ticket order.</small><p class="err" id="j-e" hidden></p></div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button class="btn" type="submit"><i class="bi bi-check2"></i> Simpan</button></div></form>', function (m, close) {
+        function tfRead() {
+          var tj = $("[data-tfj]", m); if (tj) tp.judul = tj.value.trim();
+          var rs = $$(".tf-r", m); if (rs.length) tp.opts = rs.map(function (r) { var g = function (n) { return $('[data-o="' + n + '"]', r); }; return { id: r.dataset.id, nama: g("nama").value.trim(), ic: cic(g("ic").value), gabung: g("gabung").checked }; });
+        }
+        function tfDraw() {
+          var b = $("#tf-b", m); b.hidden = !tp.on; $("#tf-on", m).setAttribute("aria-checked", tp.on);
+          var last = tp.opts.length - 1;
+          b.innerHTML = '<label class="fld"><span>Judul pilihan</span><input class="inp" data-tfj maxlength="30" value="' + e(tp.judul) + '" placeholder="Contoh: Jenis server"></label><div class="jf-l">' +
+            (tp.opts.length ? tp.opts.map(function (o, i) {
+              return '<div class="tf-r" data-id="' + e(o.id) + '"><div class="tf-r1"><input class="inp" data-o="nama" maxlength="40" placeholder="Nama pilihan, misalnya Minecraft Java" value="' + e(o.nama) + '"><input class="inp" data-o="ic" maxlength="30" placeholder="Icon, misalnya display" value="' + e(o.ic || "") + '"></div><div class="jf-r3"><label class="jf-rq"><input type="checkbox" data-o="gabung"' + (o.gabung ? " checked" : "") + '> Pilihan gabungan (tampilkan jasa semua jenis)</label><span class="jf-ac"><button type="button" data-tfu="' + i + '" aria-label="Naikkan"' + (i === 0 ? " disabled" : "") + '><i class="bi bi-arrow-up"></i></button><button type="button" data-tfd="' + i + '" aria-label="Turunkan"' + (i === last ? " disabled" : "") + '><i class="bi bi-arrow-down"></i></button><button type="button" class="x" data-tfx="' + i + '" aria-label="Hapus pilihan"><i class="bi bi-trash3"></i></button></span></div></div>';
+            }).join("") : '<p class="jf-em">Belum ada pilihan. Tambahkan satu, atau matikan Jenis server.</p>') +
+            '</div><button type="button" class="btn ghost jf-add" data-tfa' + (tp.opts.length >= 6 ? " disabled" : "") + '><i class="bi bi-plus-lg"></i> Tambah pilihan' + (tp.opts.length >= 6 ? " (maksimal 6)" : "") + "</button>";
+        }
+        tfDraw();
+        m.addEventListener("click", function (ev) {
+          var t = ev.target.closest("#tf-on,[data-tfa],[data-tfu],[data-tfd],[data-tfx]"); if (!t) return; tfRead();
+          if (t.id === "tf-on") { tp.on = !tp.on; if (tp.on && !tp.opts.length) tp.opts.push({ id: "o" + Date.now().toString(36), nama: "", ic: "", gabung: false }); }
+          else if (t.hasAttribute("data-tfa")) { if (tp.opts.length < 6) tp.opts.push({ id: "o" + Date.now().toString(36) + (tfN++), nama: "", ic: "", gabung: false }); }
+          else if (t.hasAttribute("data-tfx")) tp.opts.splice(+t.dataset.tfx, 1);
+          else { var i0 = +(t.dataset.tfu !== undefined ? t.dataset.tfu : t.dataset.tfd), i1 = t.dataset.tfu !== undefined ? i0 - 1 : i0 + 1, tmp = tp.opts[i0]; if (tp.opts[i1]) { tp.opts[i0] = tp.opts[i1]; tp.opts[i1] = tmp; } }
+          tfDraw();
+        });
+        var JT = [["text", "Teks pendek"], ["area", "Teks panjang"], ["select", "Pilihan"], ["number", "Angka"]];
+        function jfRead() {
+          var jt = $("[data-jt]", m); if (jt) { info.judul = jt.value.trim(); info.sub = $("[data-js]", m).value.trim(); info.note = $("[data-jn]", m).value.trim(); }
+          var rs = $$(".jf-r", m); if (rs.length) info.fields = rs.map(function (r) { var g = function (n) { return $('[data-f="' + n + '"]', r); }, ty = g("type").value; return { id: r.dataset.id, label: g("label").value.trim(), type: ty, ph: g("ph").value.trim(), req: g("req").checked, opts: ty === "select" && g("opts") ? g("opts").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [] }; });
+        }
+        function jfDraw() {
+          var b = $("#jf-b", m); b.hidden = !info.on; $("#jf-on", m).setAttribute("aria-checked", info.on);
+          var last = info.fields.length - 1;
+          b.innerHTML = '<label class="fld"><span>Judul langkah</span><input class="inp" data-jt maxlength="40" value="' + e(info.judul) + '" placeholder="Contoh: Info server"></label><label class="fld"><span>Keterangan</span><input class="inp" data-js maxlength="120" value="' + e(info.sub) + '" placeholder="Contoh: Wajib untuk Minecraft, supaya teknisi tahu servernya berjalan di mana."></label><div class="jf-l">' +
+            (info.fields.length ? info.fields.map(function (fl, i) {
+              return '<div class="jf-r" data-id="' + e(fl.id) + '"><div class="jf-r1"><input class="inp" data-f="label" maxlength="60" placeholder="Nama kolom, misalnya Versi server" value="' + e(fl.label) + '"><select class="inp" data-f="type" aria-label="Jenis kolom">' + JT.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === fl.type ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") + '</select></div><div class="jf-r2"><input class="inp" data-f="ph" maxlength="80" placeholder="Contoh isi (tampil samar di kolom)" value="' + e(fl.ph) + '"></div>' +
+                (fl.type === "select" ? '<div class="jf-r2"><input class="inp" data-f="opts" placeholder="Pilihan, pisahkan dengan koma (Java, Bedrock)" value="' + e((fl.opts || []).join(", ")) + '"></div>' : "") +
+                '<div class="jf-r3"><label class="jf-rq"><input type="checkbox" data-f="req"' + (fl.req ? " checked" : "") + '> Wajib diisi</label><span class="jf-ac"><button type="button" data-jfu="' + i + '" aria-label="Naikkan"' + (i === 0 ? " disabled" : "") + '><i class="bi bi-arrow-up"></i></button><button type="button" data-jfd="' + i + '" aria-label="Turunkan"' + (i === last ? " disabled" : "") + '><i class="bi bi-arrow-down"></i></button><button type="button" class="x" data-jfx="' + i + '" aria-label="Hapus kolom"><i class="bi bi-trash3"></i></button></span></div></div>';
+            }).join("") : '<p class="jf-em">Belum ada kolom. Tambahkan satu, atau matikan Info tambahan.</p>') +
+            '</div><button type="button" class="btn ghost jf-add" data-jfa' + (info.fields.length >= 8 ? " disabled" : "") + '><i class="bi bi-plus-lg"></i> Tambah kolom' + (info.fields.length >= 8 ? " (maksimal 8)" : "") + '</button><label class="fld"><span>Catatan peringatan (opsional)</span><input class="inp" data-jn maxlength="160" value="' + e(info.note) + '" placeholder="Contoh: Jangan pernah mengirim password akun hosting kamu."></label>';
+        }
+        jfDraw();
+        m.addEventListener("click", function (ev) {
+          var t = ev.target.closest("#jf-on,[data-jfa],[data-jfu],[data-jfd],[data-jfx]"); if (!t) return; jfRead();
+          if (t.id === "jf-on") { info.on = !info.on; if (info.on && !info.fields.length) info.fields.push({ id: "k" + Date.now().toString(36), label: "", type: "text", ph: "", req: false, opts: [] }); }
+          else if (t.hasAttribute("data-jfa")) { if (info.fields.length < 8) info.fields.push({ id: "k" + Date.now().toString(36) + (jfN++), label: "", type: "text", ph: "", req: false, opts: [] }); }
+          else if (t.hasAttribute("data-jfx")) info.fields.splice(+t.dataset.jfx, 1);
+          else { var i0 = +(t.dataset.jfu !== undefined ? t.dataset.jfu : t.dataset.jfd), i1 = t.dataset.jfu !== undefined ? i0 - 1 : i0 + 1, tmp = info.fields[i0]; if (info.fields[i1]) { info.fields[i0] = info.fields[i1]; info.fields[i1] = tmp; } }
+          jfDraw();
+        });
+        m.addEventListener("change", function (ev) { if (ev.target.matches && ev.target.matches('[data-f="type"]')) { jfRead(); jfDraw(); } });
         var inI = $("#j-icn", m); function cic(v) { return String(v || "").trim().toLowerCase().replace(/^bi[\s-]+(bi-)?/, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""); }
         function setIc(v) { ic = cic(v) || "tag"; $("#j-pv", m).innerHTML = '<i class="bi bi-' + e(ic) + '"></i>'; $$("#j-ic button", m).forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.v === ic); }); }
         inI.addEventListener("input", function () { setIc(inI.value); });
@@ -1001,7 +1355,15 @@
           ev.preventDefault(); var nm = ev.target.nama.value.trim(), er = $("#j-e", m), H2 = HG();
           if (!nm) { er.textContent = "Nama jasa wajib diisi."; er.hidden = false; return; }
           if (Object.keys(H2.jasa).some(function (k) { return k !== key && JM(k).nama.toLowerCase() === nm.toLowerCase(); })) { er.textContent = "Nama jasa itu sudah ada."; er.hidden = false; return; }
-          var k2 = key || "j" + Date.now().toString(36); if (!key) H2.jasa[k2] = []; H2.meta[k2] = { nama: nm, ic: cic(inI.value) || "tag" };
+          tfRead(); jfRead(); var ff = info.fields.filter(function (x) { return x.label; }), bad2 = null;
+          if (info.on) { if (!ff.length) { er.textContent = "Tambahkan minimal satu kolom (isi namanya) atau matikan Info tambahan."; er.hidden = false; return; } ff.forEach(function (x) { if (x.type === "select" && x.opts.length < 2 && !bad2) bad2 = x; }); if (bad2) { er.textContent = 'Kolom "' + bad2.label + '" butuh minimal 2 pilihan, pisahkan dengan koma.'; er.hidden = false; return; } }
+          var tpv = tp.opts.filter(function (x) { return x.nama; }), tpe = "";
+          if (tp.on) { if (!tpv.length) tpe = "Tambahkan minimal satu pilihan Jenis server (isi namanya) atau matikan Jenis server."; else if (tpv.some(function (x, i) { return tpv.some(function (y, j2) { return j2 < i && y.nama.toLowerCase() === x.nama.toLowerCase(); }); })) tpe = "Nama pilihan Jenis server tidak boleh sama."; else if (!tpv.some(function (x) { return !x.gabung; })) tpe = "Minimal satu pilihan Jenis server bukan pilihan gabungan."; }
+          if (tpe) { er.textContent = tpe; er.hidden = false; return; }
+          var tpOut = { on: !!tp.on, judul: tp.judul || "Jenis server", opts: tpv.map(function (x) { var o = { id: x.id, nama: x.nama }; if (x.ic) o.ic = x.ic; if (x.gabung) o.gabung = true; return o; }) };
+          var k2 = key || "j" + Date.now().toString(36); if (!key) H2.jasa[k2] = []; H2.meta[k2] = Object.assign({}, H2.meta[k2] || {}, { nama: nm, ic: cic(inI.value) || "tag", desc: ev.target.desc.value.trim(), info: { on: !!info.on, judul: info.judul, sub: info.sub, note: info.note, fields: ff }, tipe: tpOut });
+          if (tpv.length) { var tids = tpv.filter(function (x) { return !x.gabung; }).map(function (x) { return x.id; }); (H2.jasa[k2] || []).forEach(function (pp) { if (pp.cocok && pp.cocok.length) pp.cocok = pp.cocok.filter(function (id) { return tids.indexOf(id) >= 0; }); }); }
+          if (window.NX && NX.live && NX._hasOpsi === false) setTimeout(function () { toast("Deskripsi, Info tambahan, dan Jenis server belum bisa disimpan permanen. Jalankan SQL 022 di Supabase dulu."); }, 900);
           sv("nx-harga", H2); hs = k2; hcat.jasa = "semua"; close(); toast(key ? "Jasa diperbarui" : "Jasa ditambahkan"); draw();
         });
       });
@@ -1679,7 +2041,7 @@
       if (op === "tgl") { a[i].aktif = a[i].aktif === false; sv(STO(k), a); toast((isK ? (a[i].label || "Kontak") : (a[i].nama || "Rekening")) + (a[i].aktif === false ? " disembunyikan dari customer" : " ditampilkan ke customer")); return draw(); }
       if (op === "del") return modal('<div class="mbox sm"><div class="mh"><b>Hapus ' + (k === "s" ? "sosmed" : isK ? "kontak" : "rekening") + '?</b></div><div class="mb"><p>' + e(isK ? a[i].label : a[i].nama) + ' akan dihapus dan tidak tampil lagi.</p></div><div class="mf"><button type="button" class="btn ghost" data-x>Batal</button><button type="button" class="btn dng" data-ok>Hapus</button></div></div>', function (m, close) { $("[data-ok]", m).addEventListener("click", function () { a.splice(i, 1); sv(STO(k), a); close(); toast("Dihapus"); draw(); }); });
     }
-    var TITLES = { c: { ringkasan: ["Dashboard", ""], tiket: ["Ticket", "Tanya dulu sebelum membeli, atau pantau pesanan yang sedang dikerjakan."], tagihan: ["Invoice", "Semua tagihan dari pesananmu."], buka: ["Mulai Order", "Order baru atau tanya sesuatu ke tim NEXORA."], profile: ["Akun", "Kelola data akunmu."] },
+    var TITLES = { c: { ringkasan: ["Dashboard", ""], tiket: ["Ticket", "Tanya dulu sebelum membeli, atau pantau pesanan yang sedang dikerjakan."], tagihan: ["Invoice", "Semua tagihan dari pesananmu."], buka: ["Mulai Order", "Pilih platform dan jasa, lalu kirim permintaan ke tim NEXORA."], profile: ["Akun", "Kelola data akunmu."], notifikasi: ["Notifikasi", "Kabar tentang tiket, pembayaran, dan akunmu."] },
       a: { ulasan: ["Ulasan", "Penilaian customer untuk NEXORA. Pilih mana yang tampil di halaman Ulasan."], ringkasan: ["Dashboard", "Kondisi ticket dan pesanan saat ini."], tiket: ["Ticket", "Lihat, balas, dan ubah status ticket customer."], tagihan: ["Tagihan", "Buat dan pantau tagihan customer dengan pengaman."], kontak: ["Kontak & sosmed", "Atur kontak halaman Hubungi kami dan icon sosmed di footer."], bayar: ["Pembayaran", "Rekening dan e-wallet untuk pembayaran bill order."], jasa: ["Jasa setup", "Kelola jasa dan paketnya. Tambah jasa baru atau hapus yang tidak dipakai."], hosting: ["Hosting", "Kelola paket hosting."], tampilan: ["Nama situs", "Atur nama website."], ekspor: ["Ekspor data", "Unduh cadangan ticket dan pesanan."], customer: ["Customer", "Data akun customer untuk menghubungi jika ada kendala."], tim: ["Tim & role", "Atur siapa saja yang bisa masuk dashboard admin dan role-nya."] } };
     var RDESC = { Founder: "Semua fitur dan satu-satunya yang bisa memberi atau mengubah role.", "Co-Founder": "Semua fitur dashboard admin, kecuali mengatur role.", Teknisi: "Dashboard, Ticket, dan Tagihan. Bisa membalas ticket dan membuat tagihan." };
     var RICO = { Founder: "award", "Co-Founder": "stars", Teknisi: "tools" };
@@ -1738,7 +2100,40 @@
         $("[data-ok]", m).addEventListener("click", function () { var S3 = STAFF().filter(function (z) { return z.id !== x.id; }); close(); saveStaff(S3, x.nama + " dihapus dari tim"); });
       });
     }
+    /* ===== Menu Notifikasi (customer): semua notifikasi + yang belum dibaca. Panel di navbar hanya menampilkan 7 hari terakhir. ===== */
+    function nfAgo(ts) { var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "Baru saja" : m < 60 ? m + " menit yang lalu" : m < 1440 ? Math.floor(m / 60) + " jam yang lalu" : Math.floor(m / 1440) + " hari yang lalu"; }
+    function nfIcon(n) { return n.k === "bill" ? "receipt" : n.ev === "welcome" || n.k === "acc" || n.k === "sec" ? "person" : "ticket-perforated"; }
+    function nfPage() {
+      var box = $("#nf-list"); if (!box) return;
+      var all = nfMine().filter(nPanel).sort(function (a, b) { return b.ts - a.ts; }), un = all.filter(function (n) { return !n.r; }), list = nftab === "belum" ? un : all;
+      var sig = nftab + "|" + all.map(function (n) { return n.id + (n.r ? 1 : 0); }).join(",") + "|" + Math.floor(Date.now() / 60000);
+      if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+      $$("[data-nftab]", root).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.nftab === nftab); });
+      var bn = $("#nf-bn"); if (bn) { bn.textContent = un.length > 99 ? "99+" : un.length; bn.hidden = !un.length; } tabInd($("#p-notifikasi .tkx-tabs"), false);
+      var ma = $("[data-nfall]", root); if (ma) ma.hidden = !un.length;
+      box.classList.toggle("nf-none", nftab === "belum" && !list.length);
+      if (!list.length) { box.innerHTML = '<div class="nf-e"><i class="bi bi-bell"></i><b>' + (nftab === "belum" ? "Semua sudah dibaca" : "Belum ada notifikasi") + "</b><small>" + (nftab === "belum" ? "Tidak ada notifikasi yang belum kamu baca." : "Balasan admin dan update invoice akan muncul di sini.") + "</small></div>"; return; }
+      var yr = new Date().getFullYear(), gk = "", h = "";
+      list.forEach(function (n) {
+        var d = new Date(n.ts), k = d.toDateString();
+        if (k !== gk) { gk = k; h += '<div class="nf-g">' + e(d.toLocaleDateString("id-ID", d.getFullYear() === yr ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</div>"; }
+        h += '<button type="button" class="nf-i' + (n.r ? "" : " un") + '" data-nfi="' + e(n.id) + '"><span class="nf-ic"><i class="bi bi-' + nfIcon(n) + '"></i></span><span class="nf-t"><b>' + e(n.t) + "</b>" + (n.x ? "<small>" + e(n.x) + "</small>" : "") + "<em>" + nfAgo(n.ts) + "</em></span>" + (n.r ? "" : '<span class="nf-d" aria-label="Belum dibaca"></span>') + "</button>";
+      });
+      box.innerHTML = h;
+    }
+    function nfGo(id) {
+      var a = nfAll(), n = a.filter(function (x) { return x.id === id; })[0]; if (!n) return; n.r = true; sv("nx-notif", a);
+      if (n.bl && BL().some(function (b) { return b.id === n.bl; })) { tab = "tagihan"; idet = n.bl; sel = ""; setOpen(false); return draw(); }
+      var tk = TK().filter(function (x) { return x.id === n.tk; })[0]; if (tk) { sel = tk.id; tv = "chat"; tab = "tiket"; setOpen(false); return draw(); }
+      if (nfUp) nfUp(); nfPage();
+    }
     var PAN = {
+      notifikasi: function () {
+        var el = $("#p-notifikasi"); if (!el) return;
+        el.innerHTML = '<div class="nf"><div class="nf-bar"><div class="tkx-tabs" role="tablist"><button type="button" role="tab" data-nftab="semua" aria-selected="true">Semua</button><button type="button" role="tab" data-nftab="belum" aria-selected="false">Belum dibaca <em id="nf-bn" hidden>0</em></button></div><button type="button" class="nf-all" data-nfall hidden><i class="bi bi-check2-all"></i> Tandai semua dibaca</button></div><div class="nf-list" id="nf-list"></div></div>';
+        if (!$("#nf-set-top")) { var sb = document.createElement("button"); sb.type = "button"; sb.id = "nf-set-top"; sb.className = "btn ghost nf-set"; sb.setAttribute("data-nfset", ""); sb.innerHTML = '<i class="bi bi-sliders"></i> Atur notifikasi'; $("#p-notifikasi").parentNode.insertBefore(sb, $("#p-ringkasan")); }
+        nfPage();
+      },
       ringkasan: function () {
         var a = adm ? TK() : mine(), n = a.filter(function (x) { return !cl(x); }).length, el = $("#p-ringkasan");
         if (adm) {
@@ -1785,13 +2180,29 @@
       bayar: function () { $("#p-bayar").innerHTML = edList("b"); },
       tagihan: function () { $("#p-tagihan").innerHTML = adm ? (bnew ? bForm() : bList()) : cBills(); if (adm && bnew) updSum(); },
       buka: function () {
-        bsv = ""; bcat = "semua"; bpg = 0;
-        $("#p-buka").innerHTML = '<div class="bk"><form class="bkf" id="f-buka"><section class="bs"><h3><i>1</i><span>Pilih jenis<small>Mau pesan layanan atau tanya dulu ke tim NEXORA?</small></span></h3><div class="opts">' +
-          [["Order baru", "receipt", "Pesan setup atau hosting"], ["Bantuan", "chat-dots", "Tanya atau lapor kendala"]].map(function (o, i) { return '<label class="opt"><input type="radio" name="kat" value="' + o[0] + '"' + (i ? "" : " checked") + '><span class="opt-ic"><i class="bi bi-' + o[1] + '"></i></span><b>' + o[0] + "</b><small>" + o[2] + '</small><span class="opt-ck" aria-hidden="true"><i class="bi bi-check-lg"></i></span></label>'; }).join("") +
-          '</div></section><section class="bs" id="ord"><h3><i>2</i><span>Pilih layanan dan paket<small>Pilih jenis layanan, lalu paket yang paling cocok.</small></span></h3><div class="tkx-tw"><div class="tkx-tabs" role="tablist" aria-label="Pilih layanan">' + JK().map(function (k) { return [k, JM(k).nama]; }).concat([["hosting", "Hosting"]]).map(function (s, i) { return '<button type="button" role="tab" data-svc="' + s[0] + '" aria-selected="false">' + e(s[1]) + "<em>" + JR(s[0]).length + "</em></button>"; }).join("") + '</div><button type="button" class="tkx-ar l" aria-label="Geser ke kiri"><i class="bi bi-chevron-left"></i></button><button type="button" class="tkx-ar r" aria-label="Geser ke kanan"><i class="bi bi-chevron-right"></i></button></div><input type="hidden" name="paket"><div id="pk-box"></div></section>' +
-          '<section class="bs"><h3><i id="n3">3</i><span>Ceritakan kebutuhanmu<small>Makin jelas ceritamu, makin cepat pesananmu dikerjakan.</small></span></h3><label class="fld"><span>Subjek <em class="req" id="rq">*</em></span><input class="inp" name="subj" maxlength="80"></label><label class="fld"><span>Pesan <em class="req">*</em></span><textarea class="txa" name="msg" maxlength="1000" required></textarea><small class="hint"><span id="cc">0</span>/1000</small></label></section></form>' +
-          '<div class="bk-side"><aside class="bsum" id="bsum" aria-label="Ringkasan ticket"><div class="bsum-h"><span class="bsum-hi"><i class="bi bi-receipt-cutoff"></i></span><div><b>Ringkasan</b><small>Cek dulu sebelum dikirim</small></div></div><dl class="bsum-l" id="bsum-l"></dl><div class="bsum-t" id="bsum-t"></div><button class="btn bsum-go" id="bsum-go" type="submit" form="f-buka"><i class="bi bi-send"></i> <span>Kirim ticket</span></button><p class="bsum-n" id="bsum-n"></p></aside></div></div>';
-        bukaSync(); bkInd(false); requestAnimationFrame(function () { bkInd(false); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { bkInd(false); });
+        bsv = ""; bcat = "semua"; bpg = 0; bq = ""; binfo = {}; btp = ""; bst = {}; bqt = {};
+        $("#p-buka").innerHTML = '<div class="bk"><form class="bkf" id="f-buka"><input type="hidden" name="kat" value="Order baru"><section class="bs" id="jenis"><h3><i>1</i><span>Jenis order<small>Pilih jenis order.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih jenis order">' + jnHtml() + '</div></section><section class="bs" id="plat"><h3><i>2</i><span>Platform<small>Satu permintaan untuk satu platform.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih platform">' + platHtml() + '</div><div class="tpw" id="tp" hidden></div></section>' +
+          '<section class="bs" id="ord"><h3><i>2</i><span>Pilih jasa<small>Bisa lebih dari satu. Harga di sini perkiraan.</small></span></h3><div id="pk-warn"></div><div class="jq-s"><i class="bi bi-search"></i><input type="text" data-pks placeholder="Cari jasa, misalnya shop, rank, atau bot" autocomplete="off" aria-label="Cari jasa"></div><input type="hidden" name="paket"><div id="pk-box"></div></section>' +
+          '<section class="bs" id="inf" hidden><h3><i>3</i><span id="inf-t">Info tambahan</span></h3><div id="inf-b"></div></section>' +
+          '<section class="bs"><h3><i>3</i><span id="last-t">Kebutuhan kamu<small>Makin jelas, makin tepat harganya.</small></span></h3><label class="fld" id="subjf"><span>Subjek <em class="req" id="rq">*</em></span><input class="inp" name="subj" maxlength="80"></label><label class="fld"><span><b id="msg-l">Jelaskan hasil yang kamu mau</b> <em class="req">*</em></span><textarea class="txa" name="msg" maxlength="1000" required></textarea><small class="hint"><span id="cc">0</span>/1000</small></label></section></form>' +
+          '<div class="bk-side"><aside class="bsum" id="bsum" aria-label="Ringkasan permintaan"><div class="bsum-h"><div><b>Jasa yang diminta</b><small>0 jasa</small></div></div><div class="bsum-l" id="bsum-l"></div><div class="bsum-t" id="bsum-t"></div><div class="bsum-miss" id="bsum-miss" role="alert" hidden></div><button class="btn bsum-go" id="bsum-go" type="submit" form="f-buka"><span>Kirim permintaan</span><em class="bsum-lh">Lihat ringkasan</em></button><p class="bsum-n" id="bsum-n"></p></aside><div class="bsum-bd" id="bsum-bd"></div></div></div>';
+        (function () {
+          var bs = $("#bsum"), bd = $("#bsum-bd"), mq = window.matchMedia("(max-width:980px)"), ty = null; if (!bs) return;
+          function bsOpen(o) { bs.classList.toggle("bsum-open", !!o); }
+          bs.addEventListener("click", function (ev) {
+            if (!mq.matches) return;
+            if (bs.classList.contains("bsum-open")) { if (ev.target === bs || ev.target.closest(".bsum-h") || ev.target.closest("#bsum-go")) bsOpen(false); return; }
+            var tb = $("#bsum-t"); if (tb && !tb.classList.contains("free") && !bs.classList.contains("bsum-off")) { ev.preventDefault(); bsOpen(true); }
+          });
+          if (bd) bd.addEventListener("click", function () { bsOpen(false); });
+          bs.addEventListener("touchstart", function (ev) { ty = bs.classList.contains("bsum-open") && ev.touches.length === 1 && ev.touches[0].clientY - bs.getBoundingClientRect().top < 64 ? ev.touches[0].clientY : null; }, { passive: true });
+          bs.addEventListener("touchend", function (ev) { if (ty !== null && ev.changedTouches[0].clientY - ty > 60) bsOpen(false); ty = null; }, { passive: true });
+          if (!window.__nxBsEsc) { window.__nxBsEsc = 1; document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { var b = document.getElementById("bsum"); if (b) b.classList.remove("bsum-open"); } }); }
+        })();
+        var f0 = $("#f-buka"); bjn = JK().length ? "setup" : "hosting"; bsp = JK()[0] || ""; bsv = bjn === "hosting" ? "hosting" : bsp;
+        $$("[data-jn]", f0).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.jn === bjn); });
+        $$("[data-svc]", f0).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
+        if (adm || ss("nx-next") === "buka" || !drLoad(f0)) bukaSync();
       },
       profile: function () {
         var P = ld("nx-prof", { discord: "", wa: "" }), em = ss("nx-email") || "", k = LK();
@@ -1893,7 +2304,7 @@
     }
     /* Alamat (URL) tiap menu. Customer: /dashboard, /dashboard/ticket, /dashboard/ticket/T-1043.
        Admin: /nexora-admin, /nexora-admin/ticket, dst. Cloudflare Pages menyajikan halaman yang sama lewat _redirects. */
-    var BASE = adm ? "/nexora-admin" : "/dashboard", SLUG = adm ? { tiket: "ticket" } : { tiket: "ticket", tagihan: "invoice", profile: "akun" };
+    var BASE = adm ? "/nexora-admin" : "/dashboard", SLUG = adm ? { tiket: "ticket" } : { tiket: "ticket", tagihan: "invoice", profile: "akun", buka: "products" };
     function urlFor() {
       var u = BASE; if (tab && tab !== "ringkasan") u += "/" + (SLUG[tab] || tab);
       if (tab === "tiket" && !adm && tnw) u += "/bantuan";
@@ -1907,7 +2318,7 @@
       path = (path || "").replace(/\/+$/, "");
       if (path.indexOf(BASE) !== 0) return r;
       try { parts = path.slice(BASE.length).split("/").filter(Boolean).map(decodeURIComponent); } catch (xr) { return r; }
-      var k = (parts[0] || "").toLowerCase(); if (k === "ticket") k = "tiket"; else if (k === "invoice" && !adm) k = "tagihan"; else if (k === "akun" && !adm) k = "profile";
+      var k = (parts[0] || "").toLowerCase(); if (k === "ticket") k = "tiket"; else if (k === "invoice" && !adm) k = "tagihan"; else if (k === "akun" && !adm) k = "profile"; else if (k === "products" && !adm) k = "buka";
       if (!k || !TT[k] || !PAN[k] || k === "buka") return r;
       if (adm && !can(k)) return r;
       r.tab = k;
@@ -2102,10 +2513,27 @@
     function pfHapus() {
       if (window.NX && NX.live) { NX.delFoto().then(function () { var wv1 = $("#wav"); if (wv1) setAv(wv1, me()); toast("Foto profil dihapus"); pfSync(); }, function (er) { toast(liveMsg(er)); }); return; }
       var P = ld("nx-prof", {}); P.foto = ""; sv("nx-prof", P); var wv = $("#wav"); if (wv) setAv(wv, me()); toast("Foto profil dihapus"); pfSync(); }
+    /* Highlight menu aktif di sidebar: satu penanda yang bergeser mulus ke menu yang baru (bukan pindah mendadak) */
+    function sideInd(anim) {
+      var sd = $(".side", root); if (!sd) return;
+      var ind = $(".side-ind", sd);
+      if (!ind) {
+        ind = document.createElement("span"); ind.className = "side-ind snap"; ind.setAttribute("aria-hidden", "true"); sd.insertBefore(ind, sd.firstChild); sd.classList.add("has-ind");
+        if (window.ResizeObserver) new ResizeObserver(function () { sideInd(false); }).observe(sd);
+      }
+      var cur = $('.stab[aria-selected="true"]', sd);
+      if (!cur || !cur.offsetParent) { ind.style.opacity = "0"; return; }
+      var snap = !anim || ind.dataset.on !== "1";
+      if (snap) ind.classList.add("snap");
+      ind.style.opacity = "1"; ind.style.width = cur.offsetWidth + "px"; ind.style.height = cur.offsetHeight + "px";
+      ind.style.transform = "translate(" + cur.offsetLeft + "px," + cur.offsetTop + "px)"; ind.dataset.on = "1";
+      if (snap) { void ind.offsetWidth; ind.classList.remove("snap"); }
+    }
     function draw() {
       if (adm && !can(tab)) tab = "ringkasan";
       if (tab !== "tiket" || adm || (sel && tv === "chat")) tnw = false;
       $$(".stab[data-tab]", root).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === tab); });
+      sideInd(true);
       $$(".dpanel", root).forEach(function (p) { p.hidden = p.id !== "p-" + tab; });
       var pn = $("#p-" + tab), sx = (lastTab === tab && pn) ? $$(".chips,.bchips,.tkpills,.tkx-tabs", pn).map(function (el) { return el.scrollLeft; }) : null;
       var isNew = lastTab !== tab;
@@ -2123,6 +2551,7 @@
       autoSide(root.classList.contains("chatv"));
       var ct = $("#c-tiket"); if (ct) { var cc = (adm ? TK().filter(function (x) { return x.st === "Menunggu admin balas" && !cl(x); }) : mine().filter(function (x) { return !cl(x); })).length; ct.textContent = cc; ct.hidden = !cc; }
       var cb = $("#c-tagihan"); if (cb) { var nb = BL().filter(function (b) { return b.st === "Belum dibayar" && (adm ? dleft(b.jatuh) < 0 : bmine(b)); }).length; cb.textContent = nb; cb.hidden = !nb; }
+      var nst = $("#nf-set-top"); if (nst) nst.hidden = tab !== "notifikasi";
       crumb(); navPush();
       mk();
     }
@@ -2135,7 +2564,7 @@
     });
     var nl = document.getElementById("nav-logout"); if (nl) nl.addEventListener("click", function (ev) { ev.preventDefault(); outAsk(); });
     root.addEventListener("click", function (ev) {
-      var t = ev.target.closest("[data-bc],[data-tnw],[data-takeover],[data-onl],[data-tab],[data-go],[data-kr],[data-kf],[data-kpg],[data-ifl],[data-io],[data-ipg],[data-idp],[data-kinfo],[data-kcopy],[data-kcp],.tk-item,.tk-pill,[data-svc],[data-pk],[data-pkc],[data-pkpg],[data-sndp],[data-dnotif],[data-nprf],[data-sndm],[data-tg],[data-gt],[data-stab],[data-af],[data-back],[data-close],[data-hs],[data-pg],[data-close-lock],[data-rvfil],[data-rvt],[data-jadd],[data-jedit],[data-jdel],[data-add],[data-edit],[data-del],#logout,#side-t,[data-exp],[data-ct],#sv-tmp,#rs-tmp,.dd-btn,.dd-opt,[data-bx],[data-ed],[data-hc],[data-pf],[data-lk],[data-ptab],#pf-rm,#mfa-on,#mfa-cancel,#mfa-off,#mfa-offc,#mfa-copy,#mfa-retry,[data-cu],[data-tm],[data-rlt],[data-tdel],[data-tdelall],[data-bdelall],#logout2"); if (!t) return;
+      var t = ev.target.closest("[data-bc],[data-tnw],[data-takeover],[data-onl],[data-tab],[data-go],[data-kr],[data-kf],[data-kpg],[data-ifl],[data-io],[data-ipg],[data-idp],[data-kinfo],[data-kcopy],[data-kcp],.tk-item,.tk-pill,[data-svc],[data-jn],[data-tp],[data-pk],[data-pkc],[data-pkpg],[data-pkd],[data-pkrm],[data-pkrmo],[data-pkq],[data-pkout],[data-pktb],[data-nfi],[data-nftab],[data-nfall],[data-nfset],[data-sndp],[data-dnotif],[data-nprf],[data-sndm],[data-tg],[data-gt],[data-stab],[data-af],[data-back],[data-close],[data-hs],[data-pg],[data-close-lock],[data-rvfil],[data-rvt],[data-jadd],[data-jedit],[data-jdel],[data-add],[data-kelola],[data-edit],[data-del],#logout,#side-t,[data-exp],[data-ct],#sv-tmp,#rs-tmp,.dd-btn,.dd-opt,[data-bx],[data-ed],[data-hc],[data-pf],[data-lk],[data-ptab],#pf-rm,#mfa-on,#mfa-cancel,#mfa-off,#mfa-offc,#mfa-copy,#mfa-retry,[data-cu],[data-tm],[data-rlt],[data-tdel],[data-tdelall],[data-bdelall],#logout2"); if (!t) return;
       var d = t.dataset;
       if (d.kinfo !== undefined) { kinfo = !kinfo; var cw = t.closest(".tkx-chat"); if (cw) cw.classList.toggle("has-info", kinfo); var tpx = kinfo ? "Sembunyikan detail" : "Tampilkan detail"; $$(".th-info", root).forEach(function (b) { b.classList.toggle("on", kinfo); b.setAttribute("aria-pressed", kinfo); b.setAttribute("aria-label", tpx); var tic = $("i", b); if (tic) tic.className = "bi bi-layout-sidebar-inset" + (kinfo ? "-reverse" : ""); b.setAttribute("data-tip", tpx); }); var hb = $(".th-info:hover", root); if (hb && tipEl && tipEl.classList.contains("on")) tipShow(hb); return; }
       if (d.tnw !== undefined) { if (actCount() >= MAXT) return goActive(); tnw = true; sel = null; tv = "list"; draw(); window.scrollTo(0, 0); var tf = $("#f-tanya [name=subj]"); if (tf && !isMob()) tf.focus(); return; }
@@ -2186,12 +2615,31 @@
       if (d.cu) { if (adm && arole() === "Teknisi") return; return custModal(d.cu); }
       if (d.hc !== undefined) { hcat[tab] = d.hc; return draw(); }
       if (d.stab) { stab = d.stab; $$("[data-stab]", root).forEach(function (b) { b.setAttribute("aria-selected", b === t); }); var sl = $(".tks-list", root); if (sl) { sl.innerHTML = sideItems(); sl.scrollTop = 0; } return; }
+      if (d.nfi !== undefined) return nfGo(d.nfi);
+      if (d.nftab !== undefined) { nftab = d.nftab; $$("[data-nftab]", root).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.nftab === nftab); }); tabInd($("#p-notifikasi .tkx-tabs"), true); return nfPage(); }
+      if (d.nfall !== undefined) { var na = nfAll(); na.forEach(function (n) { if (n.u === "__me" || n.u === me()) n.r = true; }); sv("nx-notif", na); if (nfUp) nfUp(); return nfPage(); }
+      if (d.nfset !== undefined) { tnw = false; tab = "profile"; ptab = "notif"; setOpen(false); return draw(); }
       if (d.gt) { var x = TK().filter(function (y) { return y.id === d.gt; })[0]; sel = d.gt; tg = cl(x) ? "selesai" : "aktif"; tv = "chat"; tab = "tiket"; return draw(); }
-      if (d.svc) { var svs = $$("[data-svc]", root), pi = -1, ni = svs.indexOf(t); svs.forEach(function (b, i) { if (b.getAttribute("aria-selected") === "true") pi = i; }); if (pi === ni) return; bsv = d.svc; svs.forEach(function (b) { b.setAttribute("aria-selected", b === t); }); $("#f-buka").paket.dataset.l = ""; if (t.scrollIntoView) t.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" }); bukaSync(); bkInd(pi >= 0); var pbx = $("#pk-box"); if (pbx) { pbx.classList.remove("sl-r", "sl-l"); void pbx.offsetWidth; pbx.classList.add(ni > pi ? "sl-r" : "sl-l"); } return; }
+      if (d.tp !== undefined) {
+        var pf2 = $("#f-buka"); btp = d.tp; /* wajib dipilih: klik lagi tidak membatalkan */
+        $$("[data-tp]", root).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tp === btp); });
+        bpg = 0; pkDraw(JR(bsv)); bukaSync();
+        return;
+      }
+      if (d.jn) {
+        if (d.jn === bjn) return; bkStash(); var jp = bjn; bjn = d.jn;
+        $$("[data-jn]", root).forEach(function (b) { b.setAttribute("aria-selected", b === t); });
+        if (bjn === "hosting") bsv = "hosting"; else { if (!bsp || JK().indexOf(bsp) < 0) bsp = JK()[0] || ""; bsv = bsp; }
+        $$("[data-svc]", root).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
+        $("#f-buka").paket.dataset.l = ""; bukaSync();
+        var jbx = $("#pk-box"); if (jbx) { jbx.classList.remove("sl-r", "sl-l"); void jbx.offsetWidth; jbx.classList.add(jp === "setup" ? "sl-r" : "sl-l"); }
+        return;
+      }
+      if (d.svc) { var svs = $$("[data-svc]", root), pi = -1, ni = svs.indexOf(t); svs.forEach(function (b, i) { if (b.getAttribute("aria-selected") === "true") pi = i; }); if (pi === ni) return; bkStash(); bsv = d.svc; bsp = d.svc; svs.forEach(function (b) { b.setAttribute("aria-selected", b === t); }); $("#f-buka").paket.dataset.l = ""; if (t.scrollIntoView) t.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" }); bukaSync(); bkInd(pi >= 0); var pbx = $("#pk-box"); if (pbx) { pbx.classList.remove("sl-r", "sl-l"); void pbx.offsetWidth; pbx.classList.add(ni > pi ? "sl-r" : "sl-l"); } return; }
       if (d.pk !== undefined) {
         var pf = $("#f-buka"), pl = pkList(pf.paket.value);
-        if (bsv === "hosting") pl = [d.pk];
-        else { var pi2 = pl.indexOf(d.pk); if (pi2 >= 0) { if (pl.length > 1) pl.splice(pi2, 1); } else pl.push(d.pk); var po = JR(bsv).map(function (x) { return x.nama; }); pl.sort(function (a, b) { return po.indexOf(a) - po.indexOf(b); }); }
+        if (bsv === "hosting") pl = pl.length === 1 && pl[0] === d.pk ? [] : [d.pk];
+        else { var pi2 = pl.indexOf(d.pk); if (pi2 >= 0) { pl.splice(pi2, 1); delete bqt[d.pk]; } else { pl.push(d.pk); bqt[d.pk] = 1; } var po = JR(bsv).map(function (x) { return x.nama; }); pl.sort(function (a, b) { return po.indexOf(a) - po.indexOf(b); }); }
         pf.paket.value = pl.join(PSEP); return bukaSync();
       }
       if (d.pkc !== undefined) { bcat = d.pkc; bpg = 0; pkDraw(JR(bsv)); return bukaSync(); }
@@ -2208,6 +2656,18 @@
       }
       if (d.sndp !== undefined) { var sp = sndPrefs(); if (sp.mute) return toast("Semua suara sedang dimatikan"); return sndPlay(sp[d.sndp], sp.vol); }
       if (d.sndm !== undefined) { var nm0 = !sndPrefs().mute; sndSave("mute", nm0); t.setAttribute("aria-checked", nm0); return toast(nm0 ? "Semua suara dimatikan" : "Suara diaktifkan"); }
+      if (d.pktb !== undefined) { var pf5 = $("#f-buka"), bd5 = bkTbd(JR(bsv)); bd5.forEach(function (n) { delete bqt[n]; }); pf5.paket.value = pkList(pf5.paket.value).filter(function (x) { return bd5.indexOf(x) < 0; }).join(PSEP); toast("Jasa dikeluarkan dari keranjang"); return bukaSync(); }
+      if (d.pkout !== undefined) { bst = {}; toast("Jasa dikeluarkan dari keranjang"); return bukaSync(); }
+      if (d.pkq !== undefined) {
+        var pf4 = $("#f-buka"), pr4 = JR(bsv).filter(function (x) { return x.nama === d.pkq; })[0]; if (!pr4) return;
+        var q4 = pQ(pr4) + (Number(d.dq) || 0);
+        if (q4 < 1) { pf4.paket.value = pkList(pf4.paket.value).filter(function (x) { return x !== d.pkq; }).join(PSEP); delete bqt[d.pkq]; return bukaSync(); }
+        if (q4 > pMx(pr4)) return toast("Maksimal " + pMx(pr4) + " untuk " + pr4.nama);
+        bqt[d.pkq] = q4; return bukaSync();
+      }
+      if (d.pkrmo !== undefined) { var nm0 = t.dataset.pkrmn, st0 = bst[d.pkrmo]; if (st0) { st0.v = pkList(st0.v).filter(function (x) { return x !== nm0; }).join(PSEP); if (st0.q) delete st0.q[nm0]; if (!st0.v) delete bst[d.pkrmo]; } return bukaSync(); }
+      if (d.pkrm !== undefined) { delete bqt[d.pkrm]; var pf3 = $("#f-buka"); pf3.paket.value = pkList(pf3.paket.value).filter(function (x) { return x !== d.pkrm; }).join(PSEP); return bukaSync(); }
+      if (d.pkd !== undefined) { var pdd = JR(bsv).filter(function (x) { return x.nama === d.pkd; })[0]; return pdd ? pkDetail(pdd) : null; }
       if (d.pkpg !== undefined) { bpg += d.pkpg === "next" ? 1 : -1; pkDraw(JR(bsv)); var pb = $("#pk-box"); if (pb && pb.scrollIntoView) pb.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       if (d.tg) { tg = d.tg; sel = null; return draw(); }
       if (t.classList.contains("tk-item") || t.classList.contains("tk-pill")) { sel = d.id; tv = "chat"; return draw(); }
@@ -2228,6 +2688,7 @@
       if (d.close !== undefined) { var cg = TK().filter(function (y) { return y.id === sel; })[0]; if (cg && (cg.st === "Pembayaran Dikonfirmasi" || cg.st === "Pesanan Diproses")) return toast("Ticket baru bisa ditutup setelah status Orderan Selesai"); }
       if (d.close !== undefined) return modal('<div class="mbox sm"><div class="mh"><b>Tutup ticket?</b></div><div class="mb"><p>Apakah kamu yakin ingin menutup ticket ini?</p><p class="muted">Setelah ditutup, customer dan admin tidak bisa mengirim pesan lagi dan ticket masuk ke Riwayat.</p></div><div class="mf"><button class="btn ghost" data-x>Batal</button><button class="btn dng" data-ok>Ya, tutup ticket</button></div></div>', function (m, close) { $("[data-ok]", m).addEventListener("click", function () { var a = TK(); a.forEach(function (y) { if (y.id === sel) { nt(y, "tk", "Ticket ditutup", y.id + " ditutup oleh admin."); y.closed = true; y.m.push({ w: "s", t: "Ticket ditutup oleh admin", d: "Baru saja", h: hm() }); } }); sv("nx-tk", a); close(); toast("Ticket ditutup dan dipindah ke Riwayat"); af = "Riwayat"; draw(); }); });
       if (d.add !== undefined) return formPaket(tab, null);
+      if (d.kelola !== undefined) return katKelola(tab);
       if (d.edit !== undefined) return formPaket(tab, Number(d.edit));
       if (d.del !== undefined) { var H = HG(), r = tab === "hosting" ? H.hosting : H.jasa[hs], i = Number(d.del); return modal('<div class="mbox sm"><div class="mh"><b>Hapus paket?</b></div><div class="mb"><p class="muted">Paket "' + e(r[i].nama) + '" akan dihapus dari daftar.</p></div><div class="mf"><button class="btn ghost" data-x>Batal</button><button class="btn dng" data-ok>Hapus</button></div></div>', function (m, close) { $("[data-ok]", m).addEventListener("click", function () { r.splice(i, 1); sv("nx-harga", H); close(); toast("Paket dihapus"); draw(); }); }); }
       if (d.exp) { var b = new Blob([JSON.stringify(d.exp === "nx-harga" ? HG() : ld(d.exp, []), null, 2)], { type: "application/json" }), l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = d.exp + ".json"; l.click(); return; }
@@ -2246,6 +2707,7 @@
       if (t.matches("[data-q]")) { aq = t.value; $(".tk-list", root).innerHTML = adm ? admList() : cList(); }
       if (t.matches(".cmp")) fitCmp(t);
       if (t.closest && t.closest("#f-tanya")) { if (t.name === "msg") { var tcc = $("#tn-cc"); if (tcc) { tcc.textContent = t.value.length; tcc.parentNode.classList.toggle("warn", t.value.length > 3800); } } var tee = $("#tn-e"); if (tee) tee.hidden = true; }
+      if (t.closest && t.closest("#f-buka") && t.name === "msg") { drLater(); if (bshow) bkErr(); }
       if (t.name === "msg" && $("#cc")) { $("#cc").textContent = t.value.length; var chn = $("#cc").parentNode; if (chn) chn.classList.toggle("warn", t.value.length >= 900); if (t.closest("#f-buka")) { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 420) + "px"; } }
       if ((t.name === "subj" || t.name === "msg") && t.closest("#f-buka") && t.form.kat.value === "Bantuan") bukaSync();
       if (t.dataset.t && root._T) { root._T[t.dataset.t] = t.value; tmpSync(); }
@@ -2284,6 +2746,13 @@
     });
     root.addEventListener("input", function (ev) { var r = ev.target; if (!r.matches || !r.matches("[data-sndv]")) return; var v = Math.max(0, Math.min(100, Math.round((Number(r.value) || 0) / 5) * 5)); if (String(v) !== r.value) r.value = v; r.style.setProperty("--p", v + "%"); var vv = $("#snd-vv", root); if (vv) vv.textContent = v + "%"; sndSave("vol", v); });
     root.addEventListener("change", function (ev) { var r = ev.target; if (!r.matches) return; if (r.matches(".snd-sel")) { sndSave(r.dataset.sndk, r.value); var sp = sndPrefs(); if (!sp.mute) sndPlay(r.value, sp.vol); } else if (r.matches("[data-sndv]")) { var sq = sndPrefs(); if (!sq.mute) sndPlay(sq.sent, sq.vol); } });
+    root.addEventListener("input", function (ev) { var r = ev.target; if (!r.matches) return; if (r.matches("[data-pks]")) { bq = r.value; bpg = 1; pkDraw(JR(bsv)); } else if (r.matches("[data-inf]")) { binfo[r.dataset.inf] = r.value; drLater(); if (bshow) bkErr(); } });
+    /* klik item di kotak "Lengkapi dulu" -> lompat ke kolomnya */
+    root.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("[data-miss]"); if (!a) return;
+      ev.preventDefault(); ev.stopPropagation(); var f = $("#f-buka"); if (!f) return;
+      var m = bkMissList(f)[Number(a.dataset.miss)]; if (m) bkGo(m.el);
+    }, true);
     root.addEventListener("submit", function (ev) {
       ev.preventDefault(); var f = ev.target;
       if (f.matches("[data-rep]")) {
@@ -2325,10 +2794,20 @@
       if (f.id === "f-buka") {
         if (actCount() >= MAXT) return goActive();
         if (needWa()) return waModal();
-        if (f.kat.value === "Order baru" && !f.paket.value) { var ob = $("#ord"); if (ob && ob.scrollIntoView) ob.scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Pilih layanan dan paket dulu ya."); }
+        if (f.kat.value === "Order baru" && !f.paket.value) { var ob = $("#ord"); if (ob && ob.scrollIntoView) ob.scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Pilih jasa dulu ya."); }
+        if (f.kat.value === "Order baru" && (bkOthers().length || bkTbd(JR(bsv)).length)) { var wb = $("#pk-warn"); if (wb && wb.scrollIntoView) wb.scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Keluarkan dulu jasa yang tidak cocok dari keranjang."); }
+        if (f.kat.value === "Order baru") { bshow = true; var msE = bkErr(); if (msE.length) return bkGo(msE[0].el); }
+        var infTxt = "", tpTxt = "", qTxt = ""; if (f.kat.value === "Order baru" && bsv !== "hosting") { var qr = JR(bsv), ql = pkList(f.paket.value).map(function (nq) { var pq = qr.filter(function (x) { return x.nama === nq; })[0]; return pq && pIt(pq) ? "- " + nq + " × " + pQ(pq) : ""; }).filter(Boolean); if (ql.length) qTxt = "\n\nJumlah\n" + ql.join("\n"); }
+        if (f.kat.value === "Order baru" && btp && TPon(bsv)) { var tpo = TPo(bsv).filter(function (x) { return x.id === btp; })[0]; if (tpo) tpTxt = "\n\n" + (TPc(bsv).judul || "Jenis server") + ": " + tpo.nama; }
+        if (f.kat.value === "Order baru" && JFOn(bsv)) {
+          var cfgI = JF(bsv), lnI = [], badI = null;
+          cfgI.fields.forEach(function (fl) { var v = String(binfo[fl.id] || "").trim(); if (fl.req && !v && !badI) badI = fl; if (v) lnI.push(fl.label + ": " + v); });
+          if (badI) { var biI = $('[data-inf="' + String(badI.id).replace(/"/g, '\\"') + '"]', f); if (biI) { if (biI.scrollIntoView) biI.scrollIntoView({ block: "center", behavior: "smooth" }); biI.focus(); } return toast("Isi dulu: " + badI.label); }
+          if (lnI.length) infTxt = "\n\n" + (cfgI.judul || "Info tambahan") + "\n" + lnI.join("\n");
+        }
         if (f.dataset.busy) return; f.dataset.busy = "1";
         var b = TK(), id = nextTid(), k = f.kat.value, p = k === "Order baru" ? f.paket.value : "-";
-        b.unshift({ id: id, subj: f.subj.value || pkSubj(pkList(p)), kat: k, paket: p, st: "Menunggu admin balas", tgl: "Hari ini", user: "__me", m: [nm({ w: "c", t: f.msg.value, d: "Baru saja", h: hm() })] }); sv("nx-tk", b);
+        b.unshift({ id: id, subj: f.subj.value || pkSubj(pkList(p)), kat: k, paket: p, st: "Menunggu admin balas", tgl: "Hari ini", user: "__me", m: [nm({ w: "c", t: f.msg.value + tpTxt + qTxt + infTxt, d: "Baru saja", h: hm() })] }); sv("nx-tk", b); drClear(); f.dataset.drOff = "1";
         if (k === "Order baru") { var o = OR(); o.unshift({ id: "ORD-" + (2045 + o.length), tk: id, item: p, jenis: "Order via ticket", tgl: "Hari ini", st: "Menunggu" }); sv("nx-or", o); }
         var gb = $("#bsum-go"); if (gb) { gb.disabled = true; gb.classList.add("ok"); gb.innerHTML = '<i class="bi bi-check-circle-fill"></i> <span>Ticket terkirim</span>'; }
         setTimeout(function () { if (tab === "buka") { sel = id; tg = "aktif"; tab = "tiket"; draw(); } toast("Ticket " + id + " dibuat. Nanti notifikasi otomatis masuk ke Discord NEXORA."); }, 650);
@@ -2340,8 +2819,8 @@
       if (!raw) return;
       try {
         var o = JSON.parse(raw), f = $("#f-buka"); if (!o || !o.svc || !o.paket || !f) return;
-        var sb = $('[data-svc="' + o.svc + '"]', f); if (!sb || !JR(o.svc).some(function (x) { return x.nama === o.paket; })) return;
-        sb.click(); f.paket.value = o.paket; bcat = "semua"; bpg = 0; pkDraw(JR(bsv)); bukaSync(); var sc = $('.pk[aria-pressed="true"]', f); if (sc && sc.scrollIntoView) sc.scrollIntoView({ block: "nearest" });
+        var hs0 = o.svc === "hosting", jb = $('[data-jn="' + (hs0 ? "hosting" : "setup") + '"]', f), sb = hs0 ? jb : $('[data-svc="' + o.svc + '"]', f); if (!jb || !sb || !JR(o.svc).some(function (x) { return x.nama === o.paket; })) return;
+        jb.click(); if (!hs0) sb.click(); f.paket.value = o.paket; bcat = "semua"; bpg = 0; pkDraw(JR(bsv)); bukaSync(); var sc = $('[data-pk][aria-pressed="true"]', f); if (sc && sc.scrollIntoView) sc.scrollIntoView({ block: "nearest" });
       } catch (x) {}
     }
     var draw0 = draw; draw = function () { var r0 = draw0.apply(this, arguments); try { presSync(); } catch (x) {} return r0; };
@@ -2372,7 +2851,7 @@
     root.classList.remove("loading");
   }
   window.nxDash = function () {
-    if (location.hash === "#buka" || /^\/dashboard\/buka\/?$/.test(location.pathname)) ss("nx-next", "buka");
+    if (location.hash === "#buka" || /^\/dashboard\/(buka|products)\/?$/.test(location.pathname)) ss("nx-next", "buka");
     var root = $("[data-dash]"); if (!root) return; var m = root.dataset.dash;
     if (window.NX && NX.live) {
       $$(".demo-note").forEach(function (n) { n.remove(); });
