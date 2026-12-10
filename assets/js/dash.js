@@ -149,14 +149,26 @@
     if (/verifier|pkce|flow url/i.test(t)) return "Muat ulang halaman dengan Ctrl+F5, lalu mulai login lagi dari tombol di halaman ini dengan alamat yang sama (jangan campur www dan tanpa www, atau localhost dan 127.0.0.1).";
     return "Kalau berulang, cek Authentication > URL Configuration di Supabase: Site URL dan Redirect URLs harus memuat alamat situs ini.";
   }
+  /* Pesan untuk customer: ramah, tanpa detail teknis (Supabase, SQL, dsb). Detail aslinya hanya ke console. */
+  function authCust(t) {
+    t = String(t || "");
+    if (/access_denied|denied/i.test(t)) return "Login dibatalkan. Coba lagi dan pilih Izinkan.";
+    if (/error getting user email|email from external/i.test(t)) return "Akun Discord kamu belum punya email terverifikasi. Verifikasi dulu di Discord, lalu coba lagi.";
+    if (/verifier|pkce|flow url/i.test(t)) return "Login tidak bisa dilanjutkan. Muat ulang halaman (Ctrl+F5), lalu coba login lagi.";
+    return "Login belum berhasil. Silakan coba lagi. Kalau masih gagal, hubungi tim NEXORA.";
+  }
   function authInit(mode, root) {
     var forms = $$("form", root), ae = $("#ae", root);
     function aerr(t) { if (ae) { ae.textContent = t; ae.hidden = false; } else toast(t); }
+    /* detail teknis hanya untuk panel admin, atau saat dites di localhost */
+    var teknis = mode === "alogin" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     var AE = ss("nx-autherr");
     if (AE || /[?&]err=auth/.test(location.search)) {
       ss("nx-autherr", "");
-      var hint = authHint(AE);
-      aerr("Login belum berhasil" + (AE ? ": " + AE : ".") + (hint ? " " + hint : ""));
+      if (teknis) {
+        var hint = authHint(AE);
+        aerr("Login belum berhasil" + (AE ? ": " + AE : ".") + (hint ? " " + hint : ""));
+      } else { if (AE) console.error("Login gagal:", AE); aerr(authCust(AE)); }
     }
     if ((window.NX && NX.sessEnd) || /[?&]err=expired/.test(location.search)) aerr("Sesi login sudah berakhir (masa login maksimal " + ((window.NX && NX.sessionDays) || 7) + " hari). Silakan masuk lagi. Akunmu tetap aman dan tidak dihapus.");
     if (/[?&]err=staff/.test(location.search)) aerr("Akun ini terdaftar sebagai tim NEXORA, jadi tidak bisa masuk lewat panel customer dan loginnya dibatalkan. Untuk order sebagai customer, masuk dengan akun Google/Discord yang lain.");
@@ -172,7 +184,7 @@
     root.addEventListener("click", function (ev) {
       var t = ev.target.closest(".pw-t,[data-sso]"); if (!t) return;
       if (t.dataset.sso) {
-        if (window.NX && NX.live) return NX.login(t.dataset.sso, mode).catch(function (er) { aerr(er.message); });
+        if (window.NX && NX.live) return NX.login(t.dataset.sso, mode).catch(function (er) { if (!teknis) console.error("Login gagal:", er); aerr(teknis ? er.message : authCust(er && er.message)); });
         if (mode === "alogin") { var S0 = STAFF(); if (!S0.length) { S0.push({ id: "s" + Date.now(), nama: "Demo Founder", email: "demo-founder@example.com", role: "Founder", dibuat: Date.now() }); sv("nx-staff", S0); } ss("nx-arole", S0[0].role); return masuk(S0[0].nama, S0[0].email, t.dataset.sso); }
         return masuk("Demo " + t.dataset.sso, "", t.dataset.sso);
       }
