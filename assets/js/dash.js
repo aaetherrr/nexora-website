@@ -884,7 +884,7 @@
       });
       var tx = String(d.msg || "").slice(0, 1000), hasInf = d.inf && Object.keys(d.inf).some(function (k) { return String(d.inf[k] || "").trim(); });
       if (!Object.keys(st).length && !tx.trim() && !hasInf) { drClear(); return false; }
-      var jn = d.jn === "hosting" || !ks.length ? "hosting" : "setup", sp = ks.indexOf(d.sp) >= 0 ? d.sp : (ks[0] || "");
+      var jn = d.jn === "hosting" ? "hosting" : "setup", sp = ks.indexOf(d.sp) >= 0 ? d.sp : (ks[0] || "");
       bjn = jn; bsp = sp; bsv = jn === "hosting" ? "hosting" : sp; bst = st;
       $$("[data-jn]", f).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.jn === bjn); });
       $$("[data-svc]", f).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
@@ -2199,7 +2199,7 @@
           bs.addEventListener("touchend", function (ev) { if (ty !== null && ev.changedTouches[0].clientY - ty > 60) bsOpen(false); ty = null; }, { passive: true });
           if (!window.__nxBsEsc) { window.__nxBsEsc = 1; document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { var b = document.getElementById("bsum"); if (b) b.classList.remove("bsum-open"); } }); }
         })();
-        var f0 = $("#f-buka"); bjn = JK().length ? "setup" : "hosting"; bsp = JK()[0] || ""; bsv = bjn === "hosting" ? "hosting" : bsp;
+        var f0 = $("#f-buka"); bjn = "setup"; bsp = JK()[0] || ""; bsv = bjn === "hosting" ? "hosting" : bsp;
         $$("[data-jn]", f0).forEach(function (b) { b.setAttribute("aria-selected", b.dataset.jn === bjn); });
         $$("[data-svc]", f0).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
         if (adm || ss("nx-next") === "buka" || !drLoad(f0)) bukaSync();
