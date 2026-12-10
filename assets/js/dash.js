@@ -927,7 +927,7 @@
         return '<article class="jc' + (on ? " sel" : "") + (pIt(p) ? " it" : "") + '"><div class="jc-im' + (p.foto ? "" : " ph") + '">' + (p.foto ? '<img src="' + e(p.foto) + '" alt="" loading="lazy">' : '<i class="bi bi-' + e(ico) + '"></i>') + '<span class="jc-pill" aria-hidden="true"><i class="bi bi-check-lg"></i><span data-pt>' + pillTxt(p) + '</span></span></div><div class="jc-bd"><span class="jc-tg">' + jcTg(p) + '</span><b class="jc-n">' + e(p.nama) + "</b>" + (p.populer ? '<em class="jc-pop"><i class="bi bi-stars"></i> Populer</em>' : "") + (p.ringkas ? '<p class="jc-ds">' + e(pkBrk(p.ringkas)) + "</p>" : "") + '</div><div class="jc-pr"><strong>' + rp(p.harga) + "</strong><small>" + pkUnit(p) + '</small></div><div class="jc-ac"><button type="button" class="jc-add' + (bsv === "hosting" ? " hs" : "") + '" data-pk="' + e(p.nama) + '" aria-pressed="' + on + '">' + jcBtn(on) + '</button>' + (pIt(p) ? '<div class="jc-qty" data-q="' + e(p.nama) + '" role="group" aria-label="Jumlah ' + e(p.nama) + '"><button type="button" class="jc-qb" data-pkq="' + e(p.nama) + '" data-dq="-1" aria-label="Kurangi jumlah"><i class="bi bi-dash-lg"></i></button><span class="jc-qn"><b data-qv>' + pQ(p) + '</b><small>Maks ' + pMx(p) + '</small></span><button type="button" class="jc-qb' + (pQ(p) >= pMx(p) ? " mx" : "") + '" data-pkq="' + e(p.nama) + '" data-dq="1" aria-label="Tambah jumlah"><i class="bi bi-plus-lg"></i></button></div>' : "") + '<button type="button" class="jc-xp" data-pkd="' + e(p.nama) + '" aria-label="Lihat detail ' + e(p.nama) + '"><i class="bi bi-arrows-angle-expand"></i></button></div></article>';
       }).join("");
       var a0 = (bpg - 1) * ps, foot = np > 1 ? '<div class="pk-foot"><span class="pk-rg">' + (a0 + 1) + "–" + Math.min(a0 + ps, lst.length) + " dari " + lst.length + ' jasa</span><div class="pk-nav"><button type="button" class="tkx-pb" data-pkpg="prev" aria-label="Halaman sebelumnya"' + (bpg <= 1 ? " disabled" : "") + '><i class="bi bi-chevron-left"></i></button><span class="pk-pn">' + bpg + " / " + np + '</span><button type="button" class="tkx-pb" data-pkpg="next" aria-label="Halaman berikutnya"' + (bpg >= np ? " disabled" : "") + '><i class="bi bi-chevron-right"></i></button></div></div>' : "";
-      var res = !bsv ? '<div class="pk-empty"><i class="bi bi-hand-index-thumb"></i><span>Pilih platform di atas dulu, nanti daftar jasanya muncul di sini.</span></div>' : !rows.length ? '<div class="pk-empty"><i class="bi bi-inbox"></i><span>' + (all.length ? "Belum ada jasa yang cocok untuk pilihan ini." : "Belum ada jasa untuk platform ini.") + '</span></div>' : !lst.length ? '<div class="pk-empty"><i class="bi bi-search"></i><span>Tidak ada jasa yang cocok dengan pencarianmu.</span></div>' : '<div class="jc-grid" role="group" aria-label="Pilih jasa">' + cards + "</div>" + foot;
+      var res = !bsv && !JK().length ? '<div class="pk-empty"><i class="bi bi-inbox"></i><span>Belum ada jasa setup tersedia.</span></div>' : !bsv ? '<div class="pk-empty"><i class="bi bi-hand-index-thumb"></i><span>Pilih platform di atas dulu, nanti daftar jasanya muncul di sini.</span></div>' : !rows.length ? '<div class="pk-empty"><i class="bi bi-inbox"></i><span>' + (all.length ? "Belum ada jasa yang cocok untuk pilihan ini." : "Belum ada jasa untuk platform ini.") + '</span></div>' : !lst.length ? '<div class="pk-empty"><i class="bi bi-search"></i><span>Tidak ada jasa yang cocok dengan pencarianmu.</span></div>' : '<div class="jc-grid" role="group" aria-label="Pilih jasa">' + cards + "</div>" + foot;
       var hc = bsv && rows.length ? chips : "", tw0 = box.firstElementChild, tbn;
       tw0 = tw0 && tw0.classList.contains("pk-tw") ? tw0 : null;
       if (hc && tw0 && tw0.dataset.k === ckey) {
@@ -1095,7 +1095,7 @@
     function bukaSync() {
       var f = $("#f-buka"); if (!f) return;
       var k = f.kat.value, ord = k === "Order baru"; f.noValidate = ord;
-      $("#jenis").hidden = !ord; $("#plat").hidden = !ord || bjn === "hosting"; $("#ord").hidden = !ord; $("#rq").hidden = ord; f.subj.required = !ord; $("#subjf").hidden = ord;
+      $("#jenis").hidden = !ord; $("#plat").hidden = !ord || bjn === "hosting" || !JK().length; $("#ord").hidden = !ord; $("#rq").hidden = ord; f.subj.required = !ord; $("#subjf").hidden = ord;
       var rows = JR(bsv);
       if (ord && f.paket.dataset.l !== bsv) { var rs = bst[bsv]; f.paket.value = rs ? rs.v : ""; bqt = rs ? rs.q : {}; delete bst[bsv]; f.paket.dataset.l = bsv; bcat = "semua"; bpg = 0; bq = ""; binfo = {}; btp = ""; bshow = false; var sq = $("[data-pks]", f); if (sq) sq.value = ""; pkDraw(rows); }
       tpDraw(); infDraw();
@@ -2181,11 +2181,6 @@
       tagihan: function () { $("#p-tagihan").innerHTML = adm ? (bnew ? bForm() : bList()) : cBills(); if (adm && bnew) updSum(); },
       buka: function () {
         bsv = ""; bcat = "semua"; bpg = 0; bq = ""; binfo = {}; btp = ""; bst = {}; bqt = {};
-        /* Order Setup belum ada (belum ada jasa/paket setup): jangan tampilkan Hosting atau produk lain */
-        if (!JK().some(function (k) { return JR(k).length; })) {
-          $("#p-buka").innerHTML = '<div class="dcard empty"><i class="bi bi-shop-window"></i><b>Belum ada layanan tersedia</b><p class="muted">Layanan yang bisa dipesan belum dibuka. Silakan cek lagi nanti.</p></div>';
-          return;
-        }
         $("#p-buka").innerHTML = '<div class="bk"><form class="bkf" id="f-buka"><input type="hidden" name="kat" value="Order baru"><section class="bs" id="jenis"><h3><i>1</i><span>Jenis order<small>Pilih jenis order.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih jenis order">' + jnHtml() + '</div></section><section class="bs" id="plat"><h3><i>2</i><span>Platform<small>Satu permintaan untuk satu platform.</small></span></h3><div class="plat-g" role="listbox" aria-label="Pilih platform">' + platHtml() + '</div><div class="tpw" id="tp" hidden></div></section>' +
           '<section class="bs" id="ord"><h3><i>2</i><span>Pilih jasa<small>Bisa lebih dari satu. Harga di sini perkiraan.</small></span></h3><div id="pk-warn"></div><div class="jq-s"><i class="bi bi-search"></i><input type="text" data-pks placeholder="Cari jasa, misalnya shop, rank, atau bot" autocomplete="off" aria-label="Cari jasa"></div><input type="hidden" name="paket"><div id="pk-box"></div></section>' +
           '<section class="bs" id="inf" hidden><h3><i>3</i><span id="inf-t">Info tambahan</span></h3><div id="inf-b"></div></section>' +
@@ -2642,7 +2637,7 @@
         $$("[data-jn]", root).forEach(function (b) { b.setAttribute("aria-selected", b === t); });
         if (bjn === "hosting") bsv = "hosting"; else { if (!bsp || JK().indexOf(bsp) < 0) bsp = JK()[0] || ""; bsv = bsp; }
         $$("[data-svc]", root).forEach(function (b) { b.setAttribute("aria-selected", bjn === "setup" && b.dataset.svc === bsv); });
-        $("#f-buka").paket.dataset.l = ""; bukaSync();
+        $("#f-buka").paket.dataset.l = "-"; bukaSync();
         var jbx = $("#pk-box"); if (jbx) { jbx.classList.remove("sl-r", "sl-l"); void jbx.offsetWidth; jbx.classList.add(jp === "setup" ? "sl-r" : "sl-l"); }
         return;
       }
