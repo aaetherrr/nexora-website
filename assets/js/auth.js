@@ -53,6 +53,7 @@
   }
   function clearSession() {
     NX.user = null; NX.profile = null; NX.role = ""; NX.staff = []; NX.identities = []; lsSet(STAMP, "");
+    try { Object.keys(localStorage).filter(function (k) { return k.indexOf("nx-draft-") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (x) {}
     ["nx-role", "nx-arole", "nx-name", "nx-email", "nx-via", "nx-avatar"].forEach(function (k) { ssSet(k, ""); }); NX.tk = []; NX.users = {}; NX.cat = null; NX.set = {};
   }
   function hasId(p) { return NX.identities.some(function (i) { return i.provider === p; }); }
@@ -419,7 +420,7 @@
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
   }
   function eachPaket(H, f) { Object.keys(H.jasa).forEach(function (k) { H.jasa[k].forEach(f); }); H.hosting.forEach(f); }
-  function mapPaket(r) { return { _id: r.id, nama: r.nama, kat: r.kategori, harga: Number(r.harga), ringkas: r.ringkas || "", fitur: Array.isArray(r.fitur) ? r.fitur : [], foto: r.foto_url || "", populer: !!r.populer }; }
+  function mapPaket(r) { return { _id: r.id, nama: r.nama, kat: r.kategori, harga: Number(r.harga), ringkas: r.ringkas || "", fitur: Array.isArray(r.fitur) ? r.fitur : [], foto: r.foto_url || "", populer: !!r.populer, cocok: Array.isArray(r.cocok) ? r.cocok : [], satuan: r.satuan === "item" ? "item" : "paket", maks: r.satuan === "item" ? (Number(r.maks) || 2) : 1 }; }
 
   NX.catLoad = function () {
     return Promise.all([
@@ -428,7 +429,9 @@
     ]).then(function (r) {
       if (r[0].error) fail(r[0].error); if (r[1].error) fail(r[1].error);
       var H = { jasa: {}, hosting: [], meta: {} };
-      (r[0].data || []).forEach(function (j) { H.jasa[j.id] = []; H.meta[j.id] = { nama: j.nama, ic: j.ikon }; });
+      if ((r[0].data || []).length) NX._hasOpsi = "opsi" in r[0].data[0];
+      if ((r[1].data || []).length) { NX._hasCocok = "cocok" in r[1].data[0]; NX._hasSatuan = "satuan" in r[1].data[0]; }
+      (r[0].data || []).forEach(function (j) { var op = j.opsi || {}; H.jasa[j.id] = []; H.meta[j.id] = { nama: j.nama, ic: j.ikon, desc: op.desc || "", info: op.info || null, tipe: op.tipe || null }; });
       (r[1].data || []).forEach(function (p) { if (p.tipe === "hosting") H.hosting.push(mapPaket(p)); else if (H.jasa[p.jasa_id]) H.jasa[p.jasa_id].push(mapPaket(p)); });
       var changed = JSON.stringify(H) !== JSON.stringify(NX.cat);
       NX.cat = H; NX._catSynced = clone(H); NX.catErr = "";
@@ -464,8 +467,11 @@
   }
   function queue(name, fn) { NX[name] = (NX[name] || Promise.resolve()).then(fn, fn); return NX[name]; }
   function rowOf(p, tipe, jasa, i) {
-    return { id: p._id, tipe: tipe, jasa_id: jasa, nama: String(p.nama || "").trim(), kategori: String(p.kat || "").trim(), harga: Math.round(Number(p.harga) || 0),
+    var r = { id: p._id, tipe: tipe, jasa_id: jasa, nama: String(p.nama || "").trim(), kategori: String(p.kat || "").trim(), harga: Math.round(Number(p.harga) || 0),
       ringkas: String(p.ringkas || "").trim(), fitur: (p.fitur || []).map(function (f) { return String(f).trim(); }).filter(Boolean), foto_url: p.foto || null, populer: !!p.populer, urutan: i };
+    var cc = (p.cocok || []).map(String).filter(Boolean); if (NX._hasCocok !== false && (NX._hasCocok || cc.length)) r.cocok = cc;
+    if (NX._hasSatuan !== false && (NX._hasSatuan || p.satuan === "item")) { r.satuan = p.satuan === "item" ? "item" : "paket"; r.maks = p.satuan === "item" ? (Math.round(Number(p.maks)) || 2) : 1; }
+    return r;
   }
   function allRows(H) {
     var rows = {};
@@ -483,8 +489,8 @@
     return Promise.all(ups).then(function () {
       if (NX.cat) eachPaket(NX.cat, function (p) { if (byId[p._id] && byId[p._id].foto !== p.foto) p.foto = byId[p._id].foto; });
       var oldKeys = Object.keys(old.jasa), keys = Object.keys(H.jasa);
-      var jRows = keys.map(function (k, i) { return { id: k, nama: String(H.meta[k].nama).trim(), ikon: H.meta[k].ic || "tag", urutan: i }; }).filter(function (r) {
-        var o = old.meta[r.id]; return !o || o.nama !== r.nama || o.ic !== r.ikon || oldKeys.indexOf(r.id) !== keys.indexOf(r.id);
+      var jRows = keys.map(function (k, i) { var r0 = { id: k, nama: String(H.meta[k].nama).trim(), ikon: H.meta[k].ic || "tag", urutan: i }; if (NX._hasOpsi) r0.opsi = { desc: H.meta[k].desc || "", info: H.meta[k].info || null, tipe: H.meta[k].tipe || null }; return r0; }).filter(function (r) {
+        var o = old.meta[r.id], m = H.meta[r.id] || {}; return !o || o.nama !== r.nama || o.ic !== r.ikon || oldKeys.indexOf(r.id) !== keys.indexOf(r.id) || (NX._hasOpsi && ((o.desc || "") !== (m.desc || "") || JSON.stringify(o.info || null) !== JSON.stringify(m.info || null) || JSON.stringify(o.tipe || null) !== JSON.stringify(m.tipe || null)));
       });
       var delJ = oldKeys.filter(function (k) { return !(k in H.jasa); });
       var oldRows = allRows(old), newRows = allRows(H), pRows = [], delP = [];
