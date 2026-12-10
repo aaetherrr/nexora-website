@@ -2518,15 +2518,21 @@
       var sd = $(".side", root); if (!sd) return;
       var ind = $(".side-ind", sd);
       if (!ind) {
-        ind = document.createElement("span"); ind.className = "side-ind snap"; ind.setAttribute("aria-hidden", "true"); sd.insertBefore(ind, sd.firstChild); sd.classList.add("has-ind");
+        ind = document.createElement("span"); ind.className = "side-ind snap"; ind.setAttribute("aria-hidden", "true"); sd.classList.add("has-ind");
         if (window.ResizeObserver) new ResizeObserver(function () { sideInd(false); }).observe(sd);
       }
       var cur = $('.stab[aria-selected="true"]', sd);
       if (!cur || !cur.offsetParent) { ind.style.opacity = "0"; return; }
+      /* penanda ditaruh di wadah yang sama dengan menunya (area scroll), jadi ikut bergulir dan terpotong rapi */
+      var box = cur.closest(".side-nav,.side-foot") || sd;
+      var moved = ind.parentNode !== box;
+      if (moved) { box.insertBefore(ind, box.firstChild); ind.dataset.on = "0"; }
+      var br = box.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      var x = cr.left - br.left + box.scrollLeft - box.clientLeft, y = cr.top - br.top + box.scrollTop - box.clientTop;
       var snap = !anim || ind.dataset.on !== "1";
       if (snap) ind.classList.add("snap");
-      ind.style.opacity = "1"; ind.style.width = cur.offsetWidth + "px"; ind.style.height = cur.offsetHeight + "px";
-      ind.style.transform = "translate(" + cur.offsetLeft + "px," + cur.offsetTop + "px)"; ind.dataset.on = "1";
+      ind.style.opacity = "1"; ind.style.width = cr.width + "px"; ind.style.height = cr.height + "px";
+      ind.style.transform = "translate(" + x + "px," + y + "px)"; ind.dataset.on = "1";
       if (snap) { void ind.offsetWidth; ind.classList.remove("snap"); }
     }
     function draw() {

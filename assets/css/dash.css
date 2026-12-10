@@ -4442,7 +4442,7 @@ html:has(.modal .mbox.jd){overflow:hidden;overscroll-behavior:none}
 #p-buka #tp .fld-err{margin-top:10px}
 
 /* Logo di sidebar: tanpa kotak, border, atau bayangan; menyatu dengan latar sidebar, baik diam maupun di-hover */
-.side-logo .logo-card,.side-logo:hover .logo-card,.side-logo .logo:hover .logo-card{background:transparent;border-color:transparent;box-shadow:none}
+.side-logo .logo-card,.side-logo:hover .logo-card,.side-logo .logo:hover .logo-card{background:#191324;border-color:#342b4d;box-shadow:none}
 
 /* Sidebar: penanda menu aktif bergeser mulus saat pindah menu */
 .side-ind{position:absolute;left:0;top:0;z-index:0;border-radius:12px;background:var(--accent-soft);pointer-events:none;opacity:0;transition:transform .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1),opacity .2s}
@@ -4529,3 +4529,5 @@ html:has(.modal .mbox.jd){overflow:hidden;overscroll-behavior:none}
 .nf-all:hover{opacity:.9}
 .nf-all:active{transform:scale(.97)}
 .nf-all:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+.side-nav,.side-foot{position:relative}
